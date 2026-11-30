@@ -35,8 +35,33 @@ def test_possessive_is_not_a_contraction():
     assert v("The operator's screen shows the job.")["contraction"] == 0
 
 
-def test_glossary_noun_is_not_flagged():
-    assert v("Python has a first-class function type.")["marketing_adjective"] == 0
+def test_domain_noun_is_not_flagged():
+    text = "Python has a first-class function type."
+    assert v(text)["marketing_adjective"] == 1
+    soft = ste_lint.load_domain(["software"])
+    assert ste_lint.lint(text, domain=soft)["violations"]["marketing_adjective"] == 0
+
+
+def test_domain_avoid_word_reports_replacement():
+    park = ste_lint.load_domain(["parking"])
+    r = ste_lint.lint("The car park has 400 spaces.", domain=park)
+    assert r["violations"]["domain_avoid"] == 1
+    assert r["domain_replacements"] == {"car park": "parking facility"}
+    assert ste_lint.lint("The parking facility has 400 spaces.", domain=park)["violations"]["domain_avoid"] == 0
+
+
+def test_dictionaries_load_with_one_type_per_word():
+    for name in ("software", "parking"):
+        safe, avoid = ste_lint.load_domain([name])
+        assert len(safe) > 30 and len(avoid) > 10
+        assert len(safe) == len(set(safe)), name
+        assert not set(safe) & set(avoid), name
+
+
+def test_unknown_domain_exits_2():
+    p = subprocess.run([sys.executable, str(SCRIPT), "--domain", "nope"],
+                       input="x", capture_output=True, text=True)
+    assert p.returncode == 2
 
 
 def test_code_frontmatter_and_em_dash_are_not_counted():
@@ -77,3 +102,13 @@ def test_parentheses_count_as_one_word():
     words = " ".join(["word"] * 18)
     assert v(f"{words} (one two three four five six).")["long_sentence(>20w)"] == 0
     assert v(f"{words} one two three four five six.")["long_sentence(>20w)"] == 1
+
+
+def test_wrapped_line_joins_its_sentence():
+    words = " ".join(["word"] * 11)
+    assert v(f"{words}\n{words}.")["long_sentence(>20w)"] == 1
+
+
+def test_wrapped_bullets_are_not_a_long_paragraph():
+    text = "\n".join(f"- Item {i} starts here.\n  It wraps here." for i in range(8))
+    assert v(text)["long_paragraph(>6s)"] == 0

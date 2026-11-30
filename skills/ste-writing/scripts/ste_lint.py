@@ -16,6 +16,7 @@ Changes from the original:
   - Adds --show, --rank, --skip-tables and --max-per100w.
   - Adds present perfect and Latin abbreviation checks. Text in parentheses
     counts as one word for the sentence-length rule.
+  - Adds --domain, which loads a dictionary from references/.
   - The em dash is reported but is NOT counted as a violation. STE does not
     ban it, and documents use it as a definition marker.
 
@@ -26,6 +27,7 @@ Usage:
     python3 ste_lint.py --rank "docs/**/*.md"  # worst files first
     python3 ste_lint.py --skip-tables FILE     # prose only, ignore table cells
     python3 ste_lint.py --max-per100w 2.0 FILE # exit 1 when above the limit
+    python3 ste_lint.py --domain software FILE # load references/dictionary-software.md
     cat FILE | python3 ste_lint.py             # JSON detail from stdin
 """
 import re, sys, json, glob, os
@@ -47,11 +49,29 @@ MODAL_HEDGE = ["it is important to note","it should be noted","it is worth notin
 BE = r"(?:am|is|are|was|were|be|been|being)"
 PP_IRREG = r"(?:done|made|sent|read|built|kept|held|set|put|run|written|shown|given|taken|found|got|gotten|seen|known|thrown|drawn)"
 
-# Domain nouns that must survive the checks. STE keeps technical nouns.
-# Add a noun here when it contains a word from the lists above, so the word
-# list does not flag a correct technical term.
-GLOSSARY_SAFE = ["grace period","first-class function","first-class citizen",
-    "robust regression","robust statistics","leverage ratio"]
+REF_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "references")
+
+
+def load_domain(names):
+    """Read references/dictionary-<name>.md for each name.
+
+    TN and TV rows become safe words, so the word lists do not flag a correct
+    technical term. Avoid rows become words to flag, with their replacement.
+    """
+    safe, avoid = [], {}
+    for name in names:
+        with open(os.path.join(REF_DIR, f"dictionary-{name}.md"), encoding="utf-8") as fh:
+            for line in fh:
+                if not line.lstrip().startswith("|"):
+                    continue
+                cells = [c.strip() for c in line.strip().strip("|").split("|")]
+                if len(cells) < 4:
+                    continue
+                if cells[1] in ("TN", "TV"):
+                    safe.append(cells[0].lower())
+                elif cells[1] == "avoid":
+                    avoid[cells[0].lower()] = cells[3]
+    return safe, avoid
 
 # True contractions only. A possessive such as "the operator's screen" is
 # correct English and is not a contraction.
@@ -131,7 +151,7 @@ def table_cells(t):
     return out
 
 
-def cell_findings(cells):
+def cell_findings(cells, safe=(), avoid=None):
     """Apply the word rules to table cells. One entry per rule break."""
     found = []
     for c in cells:
@@ -139,8 +159,11 @@ def cell_findings(cells):
                                ("marketing adjective", MARKETING),
                                ("hedge opener", MODAL_HEDGE),
                                ("phrasal verb", PHRASAL)):
-            for hit in count_ci(c, phrases)[1]:
+            for hit in count_ci(c, phrases, safe)[1]:
                 found.append({"rule": label, "term": hit, "cell": c[:160]})
+        for hit in count_ci(c, list(avoid or {}))[1]:
+            found.append({"rule": "domain avoid word", "term": hit,
+                          "use_instead": avoid[hit], "cell": c[:160]})
         for label, pattern in (("passive voice", rf"\b{BE}\s+(?:\w+ed|{PP_IRREG})\b"),
                                ("-ing main verb", rf"\b{BE}\s+\w+ing\b"),
                                ("nominalization", NOMINALIZATION),
@@ -154,10 +177,18 @@ def cell_findings(cells):
 
 
 def sentences(text):
-    out = []
+    """Split text into sentences. A wrapped line joins the line before it."""
+    segs = []
     for line in text.split("\n"):
         s = line.strip()
-        if not s: continue
+        if not s:
+            segs.append(None)
+        elif LIST_LINE.match(line) or not segs or segs[-1] is None or segs[-1].startswith("#"):
+            segs.append(s)
+        else:
+            segs[-1] += " " + s
+    out = []
+    for s in filter(None, segs):
         s = re.sub(r"^\s*#{1,6}\s*", "", s)
         s = re.sub(r"^\s*(?:[-*+]|\d+[.)])\s+", "", s)
         s = re.sub(r"^\s*>\s?", "", s)
@@ -178,18 +209,19 @@ def slen(s):
     return wc(re.sub(r"\([^()]*\)", " x ", s))
 
 
-def count_ci(text, phrases):
+def count_ci(text, phrases, safe=()):
     n = 0; hits = []
     low = text.lower()
-    for safe in GLOSSARY_SAFE:
-        low = low.replace(safe, " ")
+    for word in sorted(safe, key=len, reverse=True):
+        low = re.sub(r"(?<![a-z])" + re.escape(word) + r"(?:s|es)?(?![a-z])", " ", low)
     for ph in phrases:
         for m in re.finditer(r"(?<![a-z])" + re.escape(ph) + r"(?![a-z])", low):
             n += 1; hits.append(ph)
     return n, hits
 
 
-def lint(text, show=0, check_tables=True):
+def lint(text, show=0, check_tables=True, domain=((), {})):
+    safe, avoid = domain
     body = clean(text)
     cells = table_cells(strip_code(strip_frontmatter(text))) if check_tables else []
     sents = sentences(body)
@@ -204,16 +236,25 @@ def lint(text, show=0, check_tables=True):
     v["nominalization"] = len(re.findall(NOMINALIZATION, body, re.I))
     v["present_perfect"] = len(re.findall(PERFECT, body, re.I))
     v["latin_abbreviation"] = len(re.findall(LATIN, body, re.I))
-    v["phrasal_verb"], ph = count_ci(body, PHRASAL)
-    v["banned_word"], bh = count_ci(body, BANNED)
-    v["marketing_adjective"], mh = count_ci(body, MARKETING)
-    v["modal_hedge"], _ = count_ci(body, MODAL_HEDGE)
+    v["phrasal_verb"], ph = count_ci(body, PHRASAL, safe)
+    v["banned_word"], bh = count_ci(body, BANNED, safe)
+    v["marketing_adjective"], mh = count_ci(body, MARKETING, safe)
+    v["modal_hedge"], _ = count_ci(body, MODAL_HEDGE, safe)
+    v["domain_avoid"], dh = count_ci(body, list(avoid))
     v["long_paragraph(>6s)"] = 0
     for p in re.split(r"\n\s*\n", body):
-        prose = [ln for ln in p.split("\n") if ln.strip() and not LIST_LINE.match(ln)]
+        prose, in_list = [], False
+        for ln in p.split("\n"):
+            if not ln.strip():
+                continue
+            if LIST_LINE.match(ln):
+                in_list = True
+            elif not (in_list and ln[:1] in " \t"):
+                in_list = False
+                prose.append(ln)
         if prose and len(sentences("\n".join(prose))) > 6:
             v["long_paragraph(>6s)"] += 1
-    cf = cell_findings(cells)
+    cf = cell_findings(cells, safe, avoid)
     v["table_cell_word_rule"] = len(cf)
     em = body.count("—") + body.count("–")
     total = sum(v.values())
@@ -227,6 +268,8 @@ def lint(text, show=0, check_tables=True):
         "sample_banned": list(dict.fromkeys(bh))[:6],
         "sample_phrasal": list(dict.fromkeys(ph))[:6],
     }
+    if avoid:
+        out["domain_replacements"] = {w: avoid[w] for w in dict.fromkeys(dh)}
     if show:
         out["worst_sentences"] = [{"words": n, "text": s[:300]} for n, s in longs[:show]]
         out["table_cell_findings"] = cf[:show]
@@ -237,7 +280,7 @@ def lint(text, show=0, check_tables=True):
 
 def main():
     argv = sys.argv[1:]
-    show = 0; rank = False; limit = None; files = []; tables = True
+    show = 0; rank = False; limit = None; files = []; tables = True; names = []
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -247,6 +290,8 @@ def main():
             rank = True
         elif a == "--skip-tables":
             tables = False
+        elif a == "--domain":
+            i += 1; names = [n.strip() for n in argv[i].split(",") if n.strip()]
         elif a == "--max-per100w":
             i += 1; limit = float(argv[i])
         elif a in ("-h", "--help"):
@@ -255,8 +300,13 @@ def main():
             files.append(a)
         i += 1
 
+    try:
+        domain = load_domain(names)
+    except OSError as e:
+        print(f"cannot load dictionary: {e}", file=sys.stderr); return 2
+
     if not files:
-        print(json.dumps(lint(sys.stdin.read(), show, tables), indent=2))
+        print(json.dumps(lint(sys.stdin.read(), show, tables, domain), indent=2))
         return 0
 
     exp = []
@@ -268,7 +318,7 @@ def main():
 
     if len(exp) == 1 and (show or limit is not None):
         with open(exp[0], encoding="utf-8") as fh:
-            r = lint(fh.read(), show, tables)
+            r = lint(fh.read(), show, tables, domain)
         print(json.dumps(r, indent=2))
         if limit is not None and r["total_per100w"] > limit:
             print(f"FAIL {exp[0]}: {r['total_per100w']} per100w > {limit}", file=sys.stderr)
@@ -278,7 +328,7 @@ def main():
     rows = []
     for f in exp:
         with open(f, encoding="utf-8") as fh:
-            rows.append((f, lint(fh.read(), 0, tables)))
+            rows.append((f, lint(fh.read(), 0, tables, domain)))
     if rank:
         rows.sort(key=lambda x: -x[1]["total_per100w"])
     worst = 0.0

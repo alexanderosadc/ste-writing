@@ -10,19 +10,20 @@ Write prose in ASD-STE100 Simplified Technical English (STE). STE is a
 controlled writing standard. It uses one word for one meaning, short
 sentences, and active voice. Aircraft manuals use it so that non-native readers
 understand the text on the first read. An agent that reads a tool description
-or an error message has the same problem: it cannot ask the author what a
-sentence means. STE text is at about CEFR level B1.
+has the same problem. It cannot ask the author what a sentence means. STE text
+is at about CEFR level B1.
 
 ## Where the rules apply
 
-Apply the rules to prose: paragraphs, bullet points, requirement statements,
-acceptance criteria, table cell text, diagram labels, review comments, error
-messages, and tool descriptions.
+Apply the rules to prose. Prose includes paragraphs, bullet points,
+requirement statements, acceptance criteria, and table cell text. It also
+includes diagram labels, review comments, error messages, and tool
+descriptions.
 
 Do not apply the rules to:
 
 - Code, JSON, YAML, queue names, file paths, and command syntax.
-- Mermaid block syntax (node shapes, arrows). The node **labels** still follow
+- Mermaid block syntax (shapes, arrows). The diagram **labels** still follow
   the word rules.
 - Quoted text from a source document. Quote it exactly, then explain it in STE.
 - Glossary entries that define a term.
@@ -79,6 +80,9 @@ Do not apply the rules to:
 - Keep domain nouns. Words such as rate limit, rollback, load balancer,
   idempotency key, and grace period are correct technical nouns. STE keeps
   technical nouns. It removes vague verbs and decoration.
+- For a software text, read `references/dictionary-software.md`. For a parking
+  text, read `references/dictionary-parking.md`. Use each listed word only with
+  its type and meaning, and replace each "avoid" word.
 - Choose a technical noun that is short and clear. Do not use slang or team
   jargon as a technical noun. Write "the production server", not "the prod
   box".
@@ -99,16 +103,16 @@ Do not apply the rules to:
 ### Verbs
 
 - Use only these verb forms: infinitive, imperative, simple present, simple
-  past, simple future, and the past participle as an adjective ("the installed
-  package").
+  past, and simple future. You can also use the past participle as an
+  adjective ("the installed package").
 - Do not use the present perfect or the past perfect. Write "the job
   completed", not "the job has completed". The one exception is a hedge: "may
   have failed" stays (see "Keep the meaning").
-- Active voice with a named actor. Write "the operator restarts the service".
-  Do not write "the service is restarted".
-- Passive voice is allowed only in descriptive text, and only when the actor is
-  unknown, for example "the account was locked at 02:00". Instructions are
-  always active.
+- Active voice with a named actor. Write "the operator stops the service".
+  Do not write "the service is stopped".
+- Passive voice is allowed only in descriptive text when the actor is unknown.
+  An example is "the account was locked at 02:00". Instructions are always
+  active.
 - Use a verb for an action. Write "analyze the log". Do not write "perform an
   analysis of the log". Do not write "provide support for". Write "support".
 - No stacked auxiliaries. Do not write "it may be possible to help improve".
@@ -124,8 +128,8 @@ Do not apply the rules to:
 
 - Maximum 20 words for an instruction or a requirement. Maximum 25 words for a
   descriptive sentence.
-- Count words this way: a hyphenated word is one word, text in parentheses is
-  one word, and the colon at the end of a list lead-in ends the sentence.
+- A hyphenated word counts as one word. Text in parentheses counts as one
+  word. The colon at the end of a list lead-in ends a sentence.
 - Do not drop words to make a sentence shorter. Keep the subject, the verb, and
   the article. Write "If you do not back up a file, you lose it". Do not write
   "files not backed up will be lost".
@@ -179,7 +183,7 @@ A short rewrite that changes the claim is a wrong rewrite.
 - No semicolons. Write two sentences.
 - Parentheses are allowed.
 - The em dash (—) is allowed as a definition marker, for example
-  "Operator — restarts services". Do not use it to join two full sentences.
+  "Operator — starts and stops services". Do not use it to join two full sentences.
   Use a period there.
 
 ### Paragraphs
@@ -193,8 +197,8 @@ A short rewrite that changes the claim is a wrong rewrite.
 A table cell is a fragment, not a sentence. The sentence-length rule and the
 paragraph rule do not apply to it. Every **word** rule still applies:
 
-- Active voice with a named actor. Write "The operator restarts the service".
-  Do not write "The service is restarted".
+- Active voice with a named actor. Write "The operator stops the service".
+  Do not write "The service is stopped".
 - No banned words, no marketing adjectives, no hedge openers, no phrasal verbs,
   no Latin abbreviations.
 - Plain verbs, not nominalizations. Write "where the server is", not "the
@@ -264,6 +268,9 @@ python3 scripts/ste_lint.py --rank "docs/**/*.md"
 # Prose only, ignore table cells
 python3 scripts/ste_lint.py --skip-tables path/to/doc.md
 
+# Load one or more domain dictionaries from references/
+python3 scripts/ste_lint.py --domain software,parking path/to/doc.md
+
 # Fail when the text is above a limit (useful in a review gate)
 python3 scripts/ste_lint.py --max-per100w 2.0 path/to/doc.md
 
@@ -281,20 +288,23 @@ Read the `total_per100w` number. It is violations per 100 words.
 
 ## What the checker cannot do
 
-The checker checks the **form** of the text. It cannot tell you that a
-requirement is wrong, that a persona is invented, or that a paragraph is
-empty of meaning. A clean score on a hollow document is still a hollow
-document. Review the content separately.
+The checker checks the **form** of the text. It cannot find a wrong
+requirement, an invented persona, or a paragraph with no meaning. A clean
+score on a hollow document is still a hollow document. Review the content
+separately.
 
-Check these rules yourself, because the checker does not see them: hedges and
-added facts, parts of speech, noun clusters, dropped words, "this" without a
-noun, notes with instructions, and safety instructions. The checker also cannot
-read a Mermaid diagram. Apply the word rules to node labels yourself.
+The checker does not see these rules. Check them yourself:
+
+- Hedges and added facts.
+- Parts of speech and noun clusters.
+- Dropped words, and "this" without a noun.
+- Notes with instructions, and safety instructions.
+- Labels in a Mermaid diagram.
 
 ## Source
 
 ASD-STE100 Issue 9 (January 2025). This skill applies the
-rules that do not need the STE dictionary. The dictionary of approved words is
-copyrighted, so this skill uses the principle: choose the plainest common word,
-and use it the same way every time. Request the standard free from
-https://asd-ste100.org. Do not paste its dictionary.
+rules that do not need the STE dictionary. The STE dictionary of approved words
+is copyrighted. For this reason, this skill uses a principle in its place.
+Choose the plainest common word, and use it the same way every time. Request
+the standard free from https://asd-ste100.org. Do not paste its dictionary.
