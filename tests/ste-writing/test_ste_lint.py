@@ -60,3 +60,20 @@ def test_max_per100w_gate_fails(tmp_path):
     p = subprocess.run([sys.executable, str(SCRIPT), "--max-per100w", "1.0", str(f)],
                        capture_output=True, text=True)
     assert p.returncode == 1
+
+
+def test_present_perfect_fires_but_hedge_does_not():
+    assert v("The job has completed.")["present_perfect"] == 1
+    assert v("We had sent the report.")["present_perfect"] == 1
+    assert v("The request may have failed.")["present_perfect"] == 0
+
+
+def test_latin_abbreviation_fires():
+    assert v("Use a short name, e.g. the NTP server.")["latin_abbreviation"] == 1
+    assert v("Add logs, metrics, etc.")["latin_abbreviation"] == 1
+
+
+def test_parentheses_count_as_one_word():
+    words = " ".join(["word"] * 18)
+    assert v(f"{words} (one two three four five six).")["long_sentence(>20w)"] == 0
+    assert v(f"{words} one two three four five six.")["long_sentence(>20w)"] == 1

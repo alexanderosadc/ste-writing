@@ -14,6 +14,8 @@ Changes from the original:
     adjectives, hedge openers, phrasal verbs, passive voice, -ing main verbs,
     nominalizations, contractions). Use --skip-tables to turn this off.
   - Adds --show, --rank, --skip-tables and --max-per100w.
+  - Adds present perfect and Latin abbreviation checks. Text in parentheses
+    counts as one word for the sentence-length rule.
   - The em dash is reported but is NOT counted as a violation. STE does not
     ban it, and documents use it as a definition marker.
 
@@ -59,6 +61,13 @@ CONTRACTION = (r"\b(?:\w+n['’]t|\w+['’](?:re|ve|ll|m)|"
 # A line that belongs to a list, a heading, or a quote. The paragraph-length
 # rule does not apply to these, because a list is not a paragraph.
 LIST_LINE = re.compile(r"^\s*(?:[-*+]|\d+[.)]|#{1,6}\s|>)")
+
+# Present or past perfect. A modal before it ("may have failed") is a hedge,
+# and a hedge is content, so the check skips it.
+PERFECT = (rf"(?<!may )(?<!might )(?<!could )(?<!should )(?<!would )(?<!must )"
+           rf"\b(?:has|have|had)\s+(?:not\s+)?(?:\w+ed|{PP_IRREG})\b")
+
+LATIN = r"(?<![A-Za-z])(?:e\.g\.|i\.e\.|etc\.|viz\.|cf\.|vs\.)"
 
 NOMINALIZATION = (r"\b(?:perform(?:s|ed)?|conduct(?:s|ed)?|provide(?:s|d)?|carry out|"
                   r"carries out|make use of|makes use of)\b|\b\w{4,}(?:tion|ment|ance|ence)\s+of\b")
@@ -135,6 +144,8 @@ def cell_findings(cells):
         for label, pattern in (("passive voice", rf"\b{BE}\s+(?:\w+ed|{PP_IRREG})\b"),
                                ("-ing main verb", rf"\b{BE}\s+\w+ing\b"),
                                ("nominalization", NOMINALIZATION),
+                               ("present perfect", PERFECT),
+                               ("latin abbreviation", LATIN),
                                ("contraction", CONTRACTION)):
             m = re.search(pattern, c, re.I)
             if m:
@@ -162,6 +173,11 @@ def wc(s):
     return len([w for w in re.findall(r"[A-Za-z0-9][A-Za-z0-9'\-/]*", s)])
 
 
+def slen(s):
+    """Sentence length for the word limit. Text in parentheses is one word."""
+    return wc(re.sub(r"\([^()]*\)", " x ", s))
+
+
 def count_ci(text, phrases):
     n = 0; hits = []
     low = text.lower()
@@ -179,13 +195,15 @@ def lint(text, show=0, check_tables=True):
     sents = sentences(body)
     words = (sum(wc(s) for s in sents) + sum(wc(c) for c in cells)) or 1
     v = {}
-    longs = sorted(((wc(s), s) for s in sents if wc(s) > 20), reverse=True)
+    longs = sorted(((slen(s), s) for s in sents if slen(s) > 20), reverse=True)
     v["long_sentence(>20w)"] = len(longs)
     v["semicolon"] = body.count(";")
     v["contraction"] = len(re.findall(CONTRACTION, body, re.I))
     v["passive_voice"] = len(re.findall(rf"\b{BE}\s+(?:\w+ed|{PP_IRREG})\b", body, re.I))
     v["ing_main_verb"] = len(re.findall(rf"\b{BE}\s+\w+ing\b", body, re.I))
     v["nominalization"] = len(re.findall(NOMINALIZATION, body, re.I))
+    v["present_perfect"] = len(re.findall(PERFECT, body, re.I))
+    v["latin_abbreviation"] = len(re.findall(LATIN, body, re.I))
     v["phrasal_verb"], ph = count_ci(body, PHRASAL)
     v["banned_word"], bh = count_ci(body, BANNED)
     v["marketing_adjective"], mh = count_ci(body, MARKETING)
@@ -204,7 +222,7 @@ def lint(text, show=0, check_tables=True):
         "violations": v, "total": total,
         "total_per100w": round(total*100.0/words, 2),
         "em_dash(not_counted)": em,
-        "longest_sentence_words": (longs[0][0] if longs else max((wc(s) for s in sents), default=0)),
+        "longest_sentence_words": (longs[0][0] if longs else max((slen(s) for s in sents), default=0)),
         "sample_marketing": list(dict.fromkeys(mh))[:6],
         "sample_banned": list(dict.fromkeys(bh))[:6],
         "sample_phrasal": list(dict.fromkeys(ph))[:6],

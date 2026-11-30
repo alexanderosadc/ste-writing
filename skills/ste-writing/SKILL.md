@@ -32,7 +32,7 @@ Do not apply the rules to:
 
 | Mode | Where to use it | What it means |
 |---|---|---|
-| **Strict** | Requirement statements, acceptance criteria, edge cases, procedures, error messages, tool descriptions, operator instructions | Every rule below, both length caps, one instruction per sentence |
+| **Strict** | Requirement statements, acceptance criteria, edge cases, procedures, safety instructions, error messages, tool descriptions, operator instructions | Every rule below, both length caps, one instruction per sentence |
 | **Flavored** | Overviews, journeys, research reports, rationale, risk notes, backlog notes, READMEs | Sentence length, active voice, plain verbs, no semicolons, no contractions. Full vocabulary range is allowed |
 
 ## Rules
@@ -64,43 +64,102 @@ Do not apply the rules to:
 
 - Give each word one meaning. "Fall" means to move down. It does not mean to
   decrease. "Clear" means to remove. It does not mean easy to understand.
+- Give each word one part of speech. A word that is a noun stays a noun. Write
+  "apply oil to the valve", not "oil the valve". Write "send the file by
+  email", not "email the file".
+- Do not use a verb as a noun. Write "the deployment failed", not "the deploy
+  failed". Write "install the package", not "do the install".
 - No marketing adjectives: seamless, robust, powerful, cutting-edge, effortless,
   world-class, next-generation, revolutionary, best-in-class, enterprise-grade,
   state-of-the-art, game-changing.
 - No hedge openers: "it is important to note that", "it should be noted that",
   "it is worth noting that". Delete them and state the fact.
+- No Latin abbreviations. Write "for example", not `e.g.`. Write "that is",
+  not `i.e.`. Write the full list, or "and other items", not `etc.`
 - Keep domain nouns. Words such as rate limit, rollback, load balancer,
   idempotency key, and grace period are correct technical nouns. STE keeps
   technical nouns. It removes vague verbs and decoration.
+- Choose a technical noun that is short and clear. Do not use slang or team
+  jargon as a technical noun. Write "the production server", not "the prod
+  box".
 - American spelling. Write "behavior", not "behaviour". Write "organization",
   not "organisation".
 
+### Noun clusters
+
+- Put a maximum of three nouns in a row. Do not write "database connection pool
+  timeout setting". Write "the timeout setting for the database connection
+  pool".
+- If a technical noun has more than three words, write it in full one time.
+  Then use a short name, for example "Network Time Protocol server (NTP
+  server)".
+- Use a hyphen to join words that work together as one modifier: "read-only
+  file", "two-factor authentication".
+
 ### Verbs
 
+- Use only these verb forms: infinitive, imperative, simple present, simple
+  past, simple future, and the past participle as an adjective ("the installed
+  package").
+- Do not use the present perfect or the past perfect. Write "the job
+  completed", not "the job has completed". The one exception is a hedge: "may
+  have failed" stays (see "Keep the meaning").
 - Active voice with a named actor. Write "the operator restarts the service".
   Do not write "the service is restarted".
-- Passive voice is allowed only when the actor is unknown or does not matter,
-  for example "the log file is rotated every night".
+- Passive voice is allowed only in descriptive text, and only when the actor is
+  unknown, for example "the account was locked at 02:00". Instructions are
+  always active.
 - Use a verb for an action. Write "analyze the log". Do not write "perform an
   analysis of the log". Do not write "provide support for". Write "support".
 - No stacked auxiliaries. Do not write "it may be possible to help improve".
   Write "this improves X".
-- No `-ing` main verb when a simple tense works. Write "the system checks".
-  Do not write "the system is checking".
+- Use an `-ing` word only as part of a technical noun ("the logging level").
+  Write "the system checks", not "the system is checking". Write "before you
+  start the server", not "before starting the server".
 - No phrasal verbs: spin up, reach out, dive into, kick off, roll out,
   ramp up, circle back, drill down. Use start, contact, examine, begin the
   rollout, increase, return to, examine in detail.
 
 ### Sentences
 
-- One instruction per sentence.
 - Maximum 20 words for an instruction or a requirement. Maximum 25 words for a
   descriptive sentence.
+- Count words this way: a hyphenated word is one word, text in parentheses is
+  one word, and the colon at the end of a list lead-in ends the sentence.
+- Do not drop words to make a sentence shorter. Keep the subject, the verb, and
+  the article. Write "If you do not back up a file, you lose it". Do not write
+  "files not backed up will be lost".
 - No contractions. Write "does not", not "doesn't".
-- Use articles: a, an, the, this, these.
-- Put the condition before the command. Write "If the build fails, contact the
-  release manager." Do not write "Contact the release manager if the build
-  fails."
+- Use articles: a, an, the, this, these. Put a noun after "this" and "these".
+  Write "this error", not "this".
+- Use connecting words, such as "then", "but", "because", and "for this
+  reason", to link short sentences about one topic.
+- If a word swap does not make the sentence clear, change the sentence
+  structure.
+
+### Instructions
+
+- One instruction per sentence. Put two actions in one sentence only when they
+  occur at the same time: "Hold the button and turn the key."
+- Write instructions in the imperative.
+- Put the condition before the command, and put a comma after the condition.
+  Write "If the build fails, contact the release manager." Do not write
+  "Contact the release manager if the build fails."
+- A note gives information only. Do not put an instruction in a note.
+- For steps, use a numbered vertical list. One action per item.
+
+### Safety instructions
+
+Put a safety instruction before the step that has the risk.
+
+1. Start with a signal word. Use **WARNING** for a risk to people, a security
+   risk, or a permanent loss of data. Use **CAUTION** for a risk of damage to
+   equipment, to a service, or to data that you can recover.
+2. Give a clear command or condition.
+3. Say what the risk is, or what can occur.
+
+Example: "WARNING: Make a backup before you run the migration. The migration
+deletes the old tables. You cannot recover them."
 
 ### Keep the meaning
 
@@ -118,15 +177,16 @@ A short rewrite that changes the claim is a wrong rewrite.
 ### Punctuation
 
 - No semicolons. Write two sentences.
+- Parentheses are allowed.
 - The em dash (—) is allowed as a definition marker, for example
   "Operator — restarts services". Do not use it to join two full sentences.
   Use a period there.
 
-### Structure
+### Paragraphs
 
 - One topic per paragraph. Maximum six sentences per paragraph.
-- For steps, use a numbered vertical list. One action per item. Imperative form.
-- Prefer a table or a list over a long paragraph.
+- Start a paragraph with a sentence that gives its topic.
+- Prefer a table or a vertical list over a long paragraph.
 
 ### Table cells
 
@@ -135,7 +195,8 @@ paragraph rule do not apply to it. Every **word** rule still applies:
 
 - Active voice with a named actor. Write "The operator restarts the service".
   Do not write "The service is restarted".
-- No banned words, no marketing adjectives, no hedge openers, no phrasal verbs.
+- No banned words, no marketing adjectives, no hedge openers, no phrasal verbs,
+  no Latin abbreviations.
 - Plain verbs, not nominalizations. Write "where the server is", not "the
   location of the server".
 - No contractions.
@@ -167,16 +228,20 @@ Bad, and the reason:
 
 Check every point. Fix the text before you show it to the user.
 
-1. Any sentence over 20 words? Split it.
-2. Any semicolon? Replace it with a period.
-3. Any contraction? Expand it.
-4. Any passive voice with a known actor? Make it active.
-5. Any `-ing` main verb, nominalization ("perform an analysis"), or phrasal
-   verb ("spin up")? Replace it with a plain verb.
+1. Any sentence over the word limit? Split it.
+2. Any semicolon, contraction, or Latin abbreviation? Replace it.
+3. Any passive voice with a known actor, or any passive in an instruction?
+   Make it active.
+4. Any present perfect, `-ing` main verb, nominalization, or phrasal verb?
+   Replace it with a simple tense or a plain verb.
+5. Any word used as two parts of speech, or a noun cluster of more than three
+   nouns? Rewrite it.
 6. Same object named two ways? Pick one name.
-7. Any marketing adjective or hedge opener? Delete it.
-8. Any paragraph over six sentences? Split it.
-9. Any hedge made stronger, or any fact added? Restore the source meaning.
+7. Any marketing adjective, hedge opener, or "this" without a noun? Fix it.
+8. Any dropped article or subject? Put it back.
+9. Any paragraph over six sentences? Split it.
+10. Any risk to people, security, or data without a WARNING or CAUTION? Add it.
+11. Any hedge made stronger, or any fact added? Restore the source meaning.
 
 ## Run the checker
 
@@ -221,11 +286,15 @@ requirement is wrong, that a persona is invented, or that a paragraph is
 empty of meaning. A clean score on a hollow document is still a hollow
 document. Review the content separately.
 
-It does not check hedges or added facts. Do the "Keep the meaning" check
-yourself. It also cannot read a Mermaid diagram. Apply the word rules to node
-labels yourself.
+Check these rules yourself, because the checker does not see them: hedges and
+added facts, parts of speech, noun clusters, dropped words, "this" without a
+noun, notes with instructions, and safety instructions. The checker also cannot
+read a Mermaid diagram. Apply the word rules to node labels yourself.
 
 ## Source
 
-ASD-STE100 is free to request from https://asd-ste100.org. Its dictionary is
-copyrighted. Do not paste it.
+ASD-STE100 Issue 9 (January 2025). This skill applies the
+rules that do not need the STE dictionary. The dictionary of approved words is
+copyrighted, so this skill uses the principle: choose the plainest common word,
+and use it the same way every time. Request the standard free from
+https://asd-ste100.org. Do not paste its dictionary.
