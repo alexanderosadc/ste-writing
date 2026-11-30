@@ -1,0 +1,12 @@
+{
+  "name": "ste-agent",
+  "owner": { "name": "Alex Osadcenco" },
+  "plugins": [
+    {
+      "name": "ste-writing",
+      "source": "./",
+      "description": "Writes and rewrites prose in ASD-STE100 Simplified Technical English.",
+      "version": "0.1.0"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "ste-writing",
+  "version": "0.1.0",
+  "description": "Writes and rewrites prose in ASD-STE100 Simplified Technical English, with a checker that scores rule breaks per 100 words.",
+  "author": { "name": "Alex Osadcenco" },
+  "license": "MIT",
+  "keywords": ["ste", "asd-ste100", "simplified-technical-english", "writing", "documentation", "plain-language"]
+}

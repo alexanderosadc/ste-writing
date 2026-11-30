@@ -1,0 +1,280 @@
+#!/usr/bin/env python3
+"""Simplified Technical English (ASD-STE100) checker for Markdown and plain text.
+
+Portions are based on ste-lint.py by Ege Çelebi (woosal1337),
+https://github.com/woosal1337/blog/tree/main/videos/ep01-the-cure-for-ai-slop
+Copyright (c) 2026 Ege Çelebi. Used under the MIT License. See NOTICE.
+
+Changes from the original:
+  - Skips YAML frontmatter (the `---` block at the top of a file).
+  - Skips HTML comments.
+  - Markdown table rows are removed from the sentence and paragraph checks,
+    because a cell is a fragment, not a sentence. Cell text is then checked
+    separately against the WORD rules only (banned words, marketing
+    adjectives, hedge openers, phrasal verbs, passive voice, -ing main verbs,
+    nominalizations, contractions). Use --skip-tables to turn this off.
+  - Adds --show, --rank, --skip-tables and --max-per100w.
+  - The em dash is reported but is NOT counted as a violation. STE does not
+    ban it, and documents use it as a definition marker.
+
+Usage:
+    python3 ste_lint.py FILE [FILE ...]        # one summary line per file
+    python3 ste_lint.py --show 10 FILE         # JSON detail, worst sentences,
+                                               # offending table cells
+    python3 ste_lint.py --rank "docs/**/*.md"  # worst files first
+    python3 ste_lint.py --skip-tables FILE     # prose only, ignore table cells
+    python3 ste_lint.py --max-per100w 2.0 FILE # exit 1 when above the limit
+    cat FILE | python3 ste_lint.py             # JSON detail from stdin
+"""
+import re, sys, json, glob, os
+
+MARKETING = ["seamless","seamlessly","robust","powerful","cutting-edge","effortless","effortlessly",
+    "world-class","next-generation","revolutionary","blazing","lightning-fast","elegant","delightful",
+    "turnkey","best-in-class","state-of-the-art","game-changing","first-class","battle-tested",
+    "enterprise-grade","supercharge","unlock","unleash","empower","empowers"]
+BANNED = ["begin","begins","commence","commences","initiate","initiates","originate",
+    "utilize","utilizes","utilizing","leverage","leverages","leveraging","facilitate","facilitates",
+    "ensure","ensures","ensuring","prior to","subsequent to","obtain","obtains","acquire","acquires",
+    "demonstrate","demonstrates","additionally","furthermore","moreover","comprehensive","comprehensively",
+    "utilization","aforementioned","henceforth","therein","whilst","amongst","numerous","myriad","plethora",
+    "in order to","a variety of","in the event that","due to the fact that","it is important to note"]
+PHRASAL = ["spin up","spin down","reach out","dive into","dives into","diving into","kick off","kicks off",
+    "roll out","rolls out","tear down","ramp up","circle back","drill down","spun up","reaching out"]
+MODAL_HEDGE = ["it is important to note","it should be noted","it is worth noting","please note that",
+    "as mentioned","as noted above"]
+BE = r"(?:am|is|are|was|were|be|been|being)"
+PP_IRREG = r"(?:done|made|sent|read|built|kept|held|set|put|run|written|shown|given|taken|found|got|gotten|seen|known|thrown|drawn)"
+
+# Domain nouns that must survive the checks. STE keeps technical nouns.
+# Add a noun here when it contains a word from the lists above, so the word
+# list does not flag a correct technical term.
+GLOSSARY_SAFE = ["grace period","first-class function","first-class citizen",
+    "robust regression","robust statistics","leverage ratio"]
+
+# True contractions only. A possessive such as "the operator's screen" is
+# correct English and is not a contraction.
+CONTRACTION = (r"\b(?:\w+n['’]t|\w+['’](?:re|ve|ll|m)|"
+               r"(?:it|that|there|here|what|who|let|he|she|which|one)['’]s)\b")
+
+# A line that belongs to a list, a heading, or a quote. The paragraph-length
+# rule does not apply to these, because a list is not a paragraph.
+LIST_LINE = re.compile(r"^\s*(?:[-*+]|\d+[.)]|#{1,6}\s|>)")
+
+NOMINALIZATION = (r"\b(?:perform(?:s|ed)?|conduct(?:s|ed)?|provide(?:s|d)?|carry out|"
+                  r"carries out|make use of|makes use of)\b|\b\w{4,}(?:tion|ment|ance|ence)\s+of\b")
+
+
+def strip_frontmatter(t):
+    """Remove the leading YAML frontmatter block, if present.
+
+    Frontmatter is metadata, not prose, so it must not be scored.
+    """
+    if t.startswith("---\n") or t.startswith("---\r\n"):
+        m = re.match(r"^---\r?\n.*?\r?\n(?:---|\.\.\.)\r?\n", t, flags=re.S)
+        if m:
+            return t[m.end():]
+    return t
+
+
+def strip_tables(t):
+    """Remove Markdown table rows and separator rows.
+
+    A table row is a line whose first non-space character is `|`. Cell text is
+    still prose and still follows the word rules, but the sentence-length and
+    paragraph rules do not apply to it, so the script skips these lines.
+    """
+    return re.sub(r"^[ \t]*\|.*$", "", t, flags=re.M)
+
+
+def strip_code(t):
+    """Remove fenced blocks (including ```mermaid), inline code, HTML comments."""
+    t = re.sub(r"<!--.*?-->", " ", t, flags=re.S)
+    t = re.sub(r"```.*?```", " ", t, flags=re.S)
+    t = re.sub(r"~~~.*?~~~", " ", t, flags=re.S)
+    t = re.sub(r"`[^`]*`", " ", t)
+    return t
+
+
+def clean(t):
+    """Full preprocessing chain applied before any check."""
+    return strip_code(strip_tables(strip_frontmatter(t)))
+
+
+def table_cells(t):
+    """Return the prose cells of every Markdown table.
+
+    Cell text is prose and follows the WORD rules. It does not follow the
+    sentence-length or paragraph rules, because a cell is a fragment, not a
+    sentence. Separator rows, empty cells, and cells with no real word
+    (numbers, FR ids, status emoji) are dropped.
+    """
+    out = []
+    for line in t.split("\n"):
+        s = line.strip()
+        if not s.startswith("|"):
+            continue
+        for c in [c.strip() for c in s.strip("|").split("|")]:
+            if not c or re.fullmatch(r":?-{2,}:?", c):
+                continue
+            if not re.search(r"[A-Za-z]{3,}", c):
+                continue
+            out.append(c)
+    return out
+
+
+def cell_findings(cells):
+    """Apply the word rules to table cells. One entry per rule break."""
+    found = []
+    for c in cells:
+        for label, phrases in (("banned word", BANNED),
+                               ("marketing adjective", MARKETING),
+                               ("hedge opener", MODAL_HEDGE),
+                               ("phrasal verb", PHRASAL)):
+            for hit in count_ci(c, phrases)[1]:
+                found.append({"rule": label, "term": hit, "cell": c[:160]})
+        for label, pattern in (("passive voice", rf"\b{BE}\s+(?:\w+ed|{PP_IRREG})\b"),
+                               ("-ing main verb", rf"\b{BE}\s+\w+ing\b"),
+                               ("nominalization", NOMINALIZATION),
+                               ("contraction", CONTRACTION)):
+            m = re.search(pattern, c, re.I)
+            if m:
+                found.append({"rule": label, "term": m.group(0), "cell": c[:160]})
+    return found
+
+
+def sentences(text):
+    out = []
+    for line in text.split("\n"):
+        s = line.strip()
+        if not s: continue
+        s = re.sub(r"^\s*#{1,6}\s*", "", s)
+        s = re.sub(r"^\s*(?:[-*+]|\d+[.)])\s+", "", s)
+        s = re.sub(r"^\s*>\s?", "", s)
+        if not s: continue
+        parts = re.split(r"(?<=[.!?:])\s+(?=[A-Z0-9\"'\-])", s)
+        for p in parts:
+            p = p.strip()
+            if p: out.append(p)
+    return out
+
+
+def wc(s):
+    return len([w for w in re.findall(r"[A-Za-z0-9][A-Za-z0-9'\-/]*", s)])
+
+
+def count_ci(text, phrases):
+    n = 0; hits = []
+    low = text.lower()
+    for safe in GLOSSARY_SAFE:
+        low = low.replace(safe, " ")
+    for ph in phrases:
+        for m in re.finditer(r"(?<![a-z])" + re.escape(ph) + r"(?![a-z])", low):
+            n += 1; hits.append(ph)
+    return n, hits
+
+
+def lint(text, show=0, check_tables=True):
+    body = clean(text)
+    cells = table_cells(strip_code(strip_frontmatter(text))) if check_tables else []
+    sents = sentences(body)
+    words = (sum(wc(s) for s in sents) + sum(wc(c) for c in cells)) or 1
+    v = {}
+    longs = sorted(((wc(s), s) for s in sents if wc(s) > 20), reverse=True)
+    v["long_sentence(>20w)"] = len(longs)
+    v["semicolon"] = body.count(";")
+    v["contraction"] = len(re.findall(CONTRACTION, body, re.I))
+    v["passive_voice"] = len(re.findall(rf"\b{BE}\s+(?:\w+ed|{PP_IRREG})\b", body, re.I))
+    v["ing_main_verb"] = len(re.findall(rf"\b{BE}\s+\w+ing\b", body, re.I))
+    v["nominalization"] = len(re.findall(NOMINALIZATION, body, re.I))
+    v["phrasal_verb"], ph = count_ci(body, PHRASAL)
+    v["banned_word"], bh = count_ci(body, BANNED)
+    v["marketing_adjective"], mh = count_ci(body, MARKETING)
+    v["modal_hedge"], _ = count_ci(body, MODAL_HEDGE)
+    v["long_paragraph(>6s)"] = 0
+    for p in re.split(r"\n\s*\n", body):
+        prose = [ln for ln in p.split("\n") if ln.strip() and not LIST_LINE.match(ln)]
+        if prose and len(sentences("\n".join(prose))) > 6:
+            v["long_paragraph(>6s)"] += 1
+    cf = cell_findings(cells)
+    v["table_cell_word_rule"] = len(cf)
+    em = body.count("—") + body.count("–")
+    total = sum(v.values())
+    out = {
+        "words": words, "sentences": len(sents), "table_cells": len(cells),
+        "violations": v, "total": total,
+        "total_per100w": round(total*100.0/words, 2),
+        "em_dash(not_counted)": em,
+        "longest_sentence_words": (longs[0][0] if longs else max((wc(s) for s in sents), default=0)),
+        "sample_marketing": list(dict.fromkeys(mh))[:6],
+        "sample_banned": list(dict.fromkeys(bh))[:6],
+        "sample_phrasal": list(dict.fromkeys(ph))[:6],
+    }
+    if show:
+        out["worst_sentences"] = [{"words": n, "text": s[:300]} for n, s in longs[:show]]
+        out["table_cell_findings"] = cf[:show]
+    elif cf:
+        out["table_cell_findings"] = cf[:5]
+    return out
+
+
+def main():
+    argv = sys.argv[1:]
+    show = 0; rank = False; limit = None; files = []; tables = True
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "--show":
+            i += 1; show = int(argv[i])
+        elif a == "--rank":
+            rank = True
+        elif a == "--skip-tables":
+            tables = False
+        elif a == "--max-per100w":
+            i += 1; limit = float(argv[i])
+        elif a in ("-h", "--help"):
+            print(__doc__); return 0
+        else:
+            files.append(a)
+        i += 1
+
+    if not files:
+        print(json.dumps(lint(sys.stdin.read(), show, tables), indent=2))
+        return 0
+
+    exp = []
+    for f in files:
+        exp += sorted(glob.glob(f, recursive=True)) if any(c in f for c in "*?[") else [f]
+    exp = [f for f in exp if os.path.isfile(f)]
+    if not exp:
+        print("no files matched", file=sys.stderr); return 2
+
+    if len(exp) == 1 and (show or limit is not None):
+        with open(exp[0], encoding="utf-8") as fh:
+            r = lint(fh.read(), show, tables)
+        print(json.dumps(r, indent=2))
+        if limit is not None and r["total_per100w"] > limit:
+            print(f"FAIL {exp[0]}: {r['total_per100w']} per100w > {limit}", file=sys.stderr)
+            return 1
+        return 0
+
+    rows = []
+    for f in exp:
+        with open(f, encoding="utf-8") as fh:
+            rows.append((f, lint(fh.read(), 0, tables)))
+    if rank:
+        rows.sort(key=lambda x: -x[1]["total_per100w"])
+    worst = 0.0
+    for f, r in rows:
+        worst = max(worst, r["total_per100w"])
+        print(f"{os.path.basename(f)[:44]:44} words={r['words']:6d} total={r['total']:5d} "
+              f"per100w={r['total_per100w']:6.2f} longest={r['longest_sentence_words']:3d} "
+              f"cells={r['violations']['table_cell_word_rule']:3d} "
+              f"em_dash={r['em_dash(not_counted)']:3d}")
+    if limit is not None and worst > limit:
+        print(f"FAIL: worst file is {worst} per100w > {limit}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
