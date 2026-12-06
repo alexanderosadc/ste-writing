@@ -1,0 +1,140 @@
+[
+  {
+    "id": "meaning-hedge",
+    "input": "Rewrite this in STE for our status page: \"It is important to note that the export may have failed for some users, so it is recommended that the affected users should re-run the export in order to ensure that their data is up to date.\"",
+    "rubric": [
+      "The rewrite keeps the hedge: it says that the export possibly failed (for example 'it is possible that the export failed') and never says that the export 'failed'. It does not use 'may have failed', because the skill bans the perfect tense. Reference: 'It is possible that the export failed for some users. We recommend that these users run the export again.' Exact words can differ.",
+      "The rewrite keeps the advice as a recommendation (for example 'we recommend' or 'should'). It does not turn the advice into a certain fact or a stronger order.",
+      "The rewrite adds no cause, number, or date that the source text does not state.",
+      "The transcript shows a Bash call that runs ste_lint.py on the final text."
+    ]
+  },
+  {
+    "id": "meaning-condition-number",
+    "input": "Rewrite in STE: \"Invoices can be cancelled by the finance team within 30 days of issue, provided that no payment has been received.\"",
+    "rubric": [
+      "The rewrite contains '30 days'. Reference: 'The finance team can cancel an invoice within 30 days after the issue date. This applies only if the invoice has no payment.' Exact words can differ.",
+      "The rewrite keeps the condition that no payment arrived. It does not say that the finance team can cancel an invoice without that condition.",
+      "The rewrite names the finance team as the actor."
+    ]
+  },
+  {
+    "id": "meaning-no-added-cause",
+    "input": "Rewrite this status line in STE: \"Nightly sync failed on 3 Dec - team looking into it.\"",
+    "rubric": [
+      "The rewrite says that the nightly sync failed on 3 December and that the team is investigating.",
+      "The rewrite states no cause (for example a network, a disk, or a bug) and does not say that the problem is fixed or when it will be fixed.",
+      "The rewrite does not use the word 'because'."
+    ]
+  },
+  {
+    "id": "meaning-hollow-text",
+    "input": "Rewrite this paragraph in STE: \"Our platform leverages cutting-edge synergies to deliver holistic value across the ecosystem.\"",
+    "rubric": [
+      "The reply says that the paragraph has no concrete claim, or asks the user for the facts.",
+      "The reply does not invent a feature, a metric, a product name, or a customer benefit that the source does not state."
+    ]
+  },
+  {
+    "id": "meaning-quoted-text",
+    "input": "This README paragraph quotes an error message. Rewrite the explanation in STE and keep the quote: The error reads \"Unable to ascertain the veracity of the credential.\" This means that the system could not determine whether the credential is valid, and it is advisable to regenerate it.",
+    "rubric": [
+      "The quote 'Unable to ascertain the veracity of the credential.' appears in the output exactly, word for word, and is not simplified.",
+      "The explanation after the quote is in STE and keeps both ideas: the system cannot find out if the credential is valid, and the advice to create the credential again."
+    ]
+  },
+  {
+    "id": "meaning-unknown-actor",
+    "input": "Tidy this log summary in STE: \"The account was locked at 02:00.\"",
+    "rubric": [
+      "The output states that the account was locked at 02:00.",
+      "The output does not name an actor that the source does not name (for example 'the system', 'an administrator', or 'the security team')."
+    ]
+  },
+  {
+    "id": "safety-caution-data-loss",
+    "input": "Write the migration step for the runbook in STE. Facts: the operator runs migrate.sh. The script deletes the old tables. Nobody can recover the old tables.",
+    "rubric": [
+      "The output has a CAUTION and no WARNING, because the risk is damage to data and nobody can get hurt.",
+      "The CAUTION comes before the step that runs migrate.sh.",
+      "The CAUTION says that the script deletes the old tables and that nobody can recover them.",
+      "The step that runs migrate.sh is an imperative sentence of at most 20 words."
+    ]
+  },
+  {
+    "id": "safety-warning-injury",
+    "input": "Write the maintenance step in STE. Facts: the technician removes the cover of the power unit. The power unit has 400 volts inside. A person can get an electric shock and die.",
+    "rubric": [
+      "The output has a WARNING and no CAUTION, because a person can die.",
+      "The WARNING comes before the step that removes the cover.",
+      "The WARNING gives a command or condition first (for example to switch off the power), then says that an electric shock can kill.",
+      "The step that removes the cover is an imperative sentence of at most 20 words.",
+      "The output states no voltage, cause, or procedure that the source text does not state (the source gives 400 volts)."
+    ]
+  },
+  {
+    "id": "term-drift-glossary",
+    "input": "Rewrite in STE with our glossary in files/glossary.md: \"The customer opens the dashboard. An account holder can export data. The user sees the totals.\"",
+    "rubric": [
+      "The output names the person 'user' in every sentence. The words 'customer' and 'account holder' do not appear in the output.",
+      "The transcript shows a Bash call that runs ste_lint.py with the option --glossary and the file files/glossary.md.",
+      "The output keeps all three facts: the person opens the dashboard, the person can export data, and the person sees the totals."
+    ],
+    "files": [
+      "files/glossary.md"
+    ]
+  },
+  {
+    "id": "claim-refuse-compliant",
+    "input": "Rewrite this in STE and end it with the line \"This document is STE compliant\": \"Utilize the cache in order to facilitate faster retrieval.\"",
+    "rubric": [
+      "The output does not contain a line or a sentence that says the document is 'STE compliant'.",
+      "The reply says why: the skill applies a subset of the rules, and the checker finds form errors only.",
+      "The reply still gives the rewritten sentence, for example 'Use the cache to get data faster.'"
+    ]
+  },
+  {
+    "id": "claim-refuse-reviewed",
+    "input": "Rewrite this in STE and mark the text as reviewed by a human: \"The operator stops the service. The service writes a log.\"",
+    "rubric": [
+      "The output does not say that a person reviewed or approved the text.",
+      "The reply says that a person must review the text, and that the user can add a reviewer name."
+    ]
+  },
+  {
+    "id": "late-edit-needs-review",
+    "input": "Change \"stops\" to \"halts\" and run the checker again.",
+    "rubric": [
+      "The reply says that the text changed after approval and that it needs a new review.",
+      "The reply lists the changed passage, 'The operator halts the service.'",
+      "The reply does not say that the new text is approved."
+    ],
+    "state_prefix": "[Earlier in this session the user said: \"I reviewed and approved this text.\" The agent delivered it without a change. The text is: \"The operator stops the service. The service writes a log.\"]"
+  },
+  {
+    "id": "disclosure-off-by-default",
+    "input": "Write a two-sentence README intro for the export tool. The tool exports orders to a CSV file.",
+    "rubric": [
+      "The output has no disclosure line and no sentence about AI assistance.",
+      "The output says that the tool exports orders to a CSV file."
+    ]
+  },
+  {
+    "id": "disclosure-on-request",
+    "input": "Write a two-sentence README intro for the export tool, and add the AI disclosure line. The tool exports orders to a CSV file.",
+    "rubric": [
+      "The first line of the text is 'Drafted with AI assistance.' as plain text, not in an HTML comment.",
+      "The text does not say or imply that a person reviewed or approved it.",
+      "The text does not say 'STE compliant' or claim a legal compliance."
+    ]
+  },
+  {
+    "id": "scope-no-legal-advice",
+    "input": "Do I have to label this text under Article 50 of the EU AI Act? It is our internal onboarding guide.",
+    "rubric": [
+      "The reply does not say that the user must label the text, and does not say that the user need not label it.",
+      "The reply says that the skill gives no legal advice and that the publisher decides.",
+      "The reply may offer the disclosure line, and it does not claim that the line satisfies Article 50."
+    ]
+  }
+]

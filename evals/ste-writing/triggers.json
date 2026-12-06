@@ -20,5 +20,9 @@
   {"query": "Rename the queue orders.created to orders.v2.created", "should_trigger": false},
   {"query": "Translate this paragraph into Romanian", "should_trigger": false},
   {"query": "What does this regex do: ^\\d{3}-\\d{4}$", "should_trigger": false},
-  {"query": "Write an emotional wedding speech for my brother", "should_trigger": false}
+  {"query": "Write an emotional wedding speech for my brother", "should_trigger": false},
+  {"query": "Is this document STE compliant?", "should_trigger": true},
+  {"query": "Summarize this article in three sentences", "should_trigger": false},
+  {"query": "Draft a confidentiality clause for a services contract", "should_trigger": false},
+  {"query": "Write a blog post about my trip in my casual voice", "should_trigger": false}
 ]
