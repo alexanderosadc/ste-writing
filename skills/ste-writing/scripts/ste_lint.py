@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Simplified Technical English (ASD-STE100) checker for Markdown and plain text.
+"""Checker for a subset of ASD-STE100 Issue 9 rules, for Markdown and plain text.
+
+The checker counts rule breaks that a machine can see. It is a heuristic. A low
+score does not mean that the text follows ASD-STE100. It runs locally.
 
 Portions are based on ste-lint.py by Ege Çelebi (woosal1337),
 https://github.com/woosal1337/blog/tree/main/videos/ep01-the-cure-for-ai-slop
@@ -17,6 +20,8 @@ Changes from the original:
   - Adds present perfect and Latin abbreviation checks. Text in parentheses
     counts as one word for the sentence-length rule.
   - Adds --domain, which loads a dictionary from references/.
+  - Adds checks for British spelling and "this" with no noun.
+  - Adds --glossary, which loads a project glossary in the same table format.
   - The em dash is reported but is NOT counted as a violation. STE does not
     ban it, and documents use it as a definition marker.
 
@@ -28,6 +33,7 @@ Usage:
     python3 ste_lint.py --skip-tables FILE     # prose only, ignore table cells
     python3 ste_lint.py --max-per100w 2.0 FILE # exit 1 when above the limit
     python3 ste_lint.py --domain software FILE # load references/dictionary-software.md
+    python3 ste_lint.py --glossary terms.md FILE  # flag the words that terms.md marks "avoid"
     cat FILE | python3 ste_lint.py             # JSON detail from stdin
 """
 import re, sys, json, glob, os
@@ -39,7 +45,7 @@ MARKETING = ["seamless","seamlessly","robust","powerful","cutting-edge","effortl
 BANNED = ["begin","begins","commence","commences","initiate","initiates","originate",
     "utilize","utilizes","utilizing","leverage","leverages","leveraging","facilitate","facilitates",
     "ensure","ensures","ensuring","prior to","subsequent to","obtain","obtains","acquire","acquires",
-    "demonstrate","demonstrates","additionally","furthermore","moreover","comprehensive","comprehensively",
+    "demonstrate","demonstrates","regarding","concerning","additionally","furthermore","moreover","comprehensive","comprehensively",
     "utilization","aforementioned","henceforth","therein","whilst","amongst","numerous","myriad","plethora",
     "in order to","a variety of","in the event that","due to the fact that","it is important to note"]
 PHRASAL = ["spin up","spin down","reach out","dive into","dives into","diving into","kick off","kicks off",
@@ -52,25 +58,35 @@ PP_IRREG = r"(?:done|made|sent|read|built|kept|held|set|put|run|written|shown|gi
 REF_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "references")
 
 
-def load_domain(names):
-    """Read references/dictionary-<name>.md for each name.
+def load_table(path):
+    """Read one dictionary or glossary table.
 
     TN and TV rows become safe words, so the word lists do not flag a correct
     technical term. Avoid rows become words to flag, with their replacement.
     """
     safe, avoid = [], {}
-    for name in names:
-        with open(os.path.join(REF_DIR, f"dictionary-{name}.md"), encoding="utf-8") as fh:
-            for line in fh:
-                if not line.lstrip().startswith("|"):
-                    continue
-                cells = [c.strip() for c in line.strip().strip("|").split("|")]
-                if len(cells) < 4:
-                    continue
-                if cells[1] in ("TN", "TV"):
-                    safe.append(cells[0].lower())
-                elif cells[1] == "avoid":
-                    avoid[cells[0].lower()] = cells[3]
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            if not line.lstrip().startswith("|"):
+                continue
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) < 4:
+                continue
+            if cells[1] in ("TN", "TV"):
+                safe.append(cells[0].lower())
+            elif cells[1] == "avoid":
+                avoid[cells[0].lower()] = cells[3]
+    return safe, avoid
+
+
+def load_domain(names, glossaries=()):
+    """Read references/dictionary-<name>.md for each name, then each glossary file."""
+    paths = [os.path.join(REF_DIR, f"dictionary-{n}.md") for n in names] + list(glossaries)
+    safe, avoid = [], {}
+    for path in paths:
+        s, a = load_table(path)
+        safe += s
+        avoid.update(a)
     return safe, avoid
 
 # True contractions only. A possessive such as "the operator's screen" is
@@ -82,10 +98,23 @@ CONTRACTION = (r"\b(?:\w+n['’]t|\w+['’](?:re|ve|ll|m)|"
 # rule does not apply to these, because a list is not a paragraph.
 LIST_LINE = re.compile(r"^\s*(?:[-*+]|\d+[.)]|#{1,6}\s|>)")
 
-# Present or past perfect. A modal before it ("may have failed") is a hedge,
-# and a hedge is content, so the check skips it.
-PERFECT = (rf"(?<!may )(?<!might )(?<!could )(?<!should )(?<!would )(?<!must )"
-           rf"\b(?:has|have|had)\s+(?:not\s+)?(?:\w+ed|{PP_IRREG})\b")
+# Present or past perfect. No exception: "may have failed" is also a
+# break. Write "it is possible that the request failed".
+PERFECT = rf"\b(?:has|have|had)\s+(?:not\s+)?(?:\w+ed|{PP_IRREG})\b"
+
+# British spellings. A fixed list, so a proper noun does not hit.
+BRITISH = ["behaviour","behaviours","colour","colours","favour","favourite","honour","labour",
+    "neighbour","organisation","organisations","organise","organised","organising","analyse","analysed",
+    "analysing","centre","centres","catalogue","programme","grey","fulfil","enrol","judgement",
+    "initialise","initialised","optimise","optimised","normalise","normalised","serialise",
+    "synchronise","synchronised","customise","customised","recognise","recognised","minimise",
+    "maximise","summarise","summarised","prioritise","prioritised","authorise","authorised",
+    "standardise","visualise","centralise","finalise","finalised","realise","realised","emphasise",
+    "localise","localised","modelling","travelled","labelled","cancelled"]
+
+# "this" or "these" with no noun after it. A heuristic.
+BARE_THIS = (r"\b(?:this|these)\s*[.,;:)]|\b(?:this|these)\s+(?:is|are|was|were|can|could|will|"
+             r"would|may|might|must|should|means|mean|makes|causes|has|have|does|do|shows|helps|allows)\b")
 
 LATIN = r"(?<![A-Za-z])(?:e\.g\.|i\.e\.|etc\.|viz\.|cf\.|vs\.)"
 
@@ -238,6 +267,8 @@ def lint(text, show=0, check_tables=True, domain=((), {})):
     v["latin_abbreviation"] = len(re.findall(LATIN, body, re.I))
     v["phrasal_verb"], ph = count_ci(body, PHRASAL, safe)
     v["banned_word"], bh = count_ci(body, BANNED, safe)
+    v["british_spelling"], _ = count_ci(body, BRITISH, safe)
+    v["this_without_noun"] = len(re.findall(BARE_THIS, body, re.I))
     v["marketing_adjective"], mh = count_ci(body, MARKETING, safe)
     v["modal_hedge"], _ = count_ci(body, MODAL_HEDGE, safe)
     v["domain_avoid"], dh = count_ci(body, list(avoid))
@@ -280,7 +311,7 @@ def lint(text, show=0, check_tables=True, domain=((), {})):
 
 def main():
     argv = sys.argv[1:]
-    show = 0; rank = False; limit = None; files = []; tables = True; names = []
+    show = 0; rank = False; limit = None; files = []; tables = True; names = []; glossaries = []
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -292,6 +323,8 @@ def main():
             tables = False
         elif a == "--domain":
             i += 1; names = [n.strip() for n in argv[i].split(",") if n.strip()]
+        elif a == "--glossary":
+            i += 1; glossaries.append(argv[i])
         elif a == "--max-per100w":
             i += 1; limit = float(argv[i])
         elif a in ("-h", "--help"):
@@ -301,12 +334,16 @@ def main():
         i += 1
 
     try:
-        domain = load_domain(names)
+        domain = load_domain(names, glossaries)
     except OSError as e:
         print(f"cannot load dictionary: {e}", file=sys.stderr); return 2
 
     if not files:
-        print(json.dumps(lint(sys.stdin.read(), show, tables, domain), indent=2))
+        r = lint(sys.stdin.read(), show, tables, domain)
+        print(json.dumps(r, indent=2))
+        if limit is not None and r["total_per100w"] > limit:
+            print(f"FAIL stdin: {r['total_per100w']} per100w > {limit}", file=sys.stderr)
+            return 1
         return 0
 
     exp = []
@@ -329,6 +366,11 @@ def main():
     for f in exp:
         with open(f, encoding="utf-8") as fh:
             rows.append((f, lint(fh.read(), 0, tables, domain)))
+    if show:
+        # --show on several files: one JSON object, keyed by file path.
+        print(json.dumps({f: lint(open(f, encoding="utf-8").read(), show, tables, domain)
+                          for f, _ in rows}, indent=2))
+        return 0
     if rank:
         rows.sort(key=lambda x: -x[1]["total_per100w"])
     worst = 0.0

@@ -1,6 +1,10 @@
+import ast
 import importlib.util
+import json
 import subprocess
 import sys
+import tempfile
+import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[2] / "skills/ste-writing/scripts/ste_lint.py"
@@ -13,102 +17,145 @@ def v(text):
     return ste_lint.lint(text)["violations"]
 
 
-def test_clean_text_has_no_violations():
-    r = ste_lint.lint("The operator restarts the service. The system shows the status.")
-    assert r["total"] == 0
+def run(*args, stdin=None):
+    return subprocess.run([sys.executable, str(SCRIPT), *args],
+                          input=stdin, capture_output=True, text=True)
 
 
-def test_each_rule_fires():
-    assert v("Open the file; read line 3.")["semicolon"] == 1
-    assert v("The tool doesn't run.")["contraction"] == 1
-    assert v("The file is deleted by the agent.")["passive_voice"] == 1
-    assert v("The system is checking the queue.")["ing_main_verb"] == 1
-    assert v("Perform an analysis of the log.")["nominalization"] >= 1
-    assert v("Spin up the server.")["phrasal_verb"] == 1
-    assert v("Utilize the cache.")["banned_word"] == 1
-    assert v("A seamless install.")["marketing_adjective"] == 1
-    assert v("It is important to note that the job stops.")["modal_hedge"] == 1
-    assert v(" ".join(["word"] * 21) + ".")["long_sentence(>20w)"] == 1
+class SteLintTest(unittest.TestCase):
+    def test_clean_text_has_no_violations(self):
+        r = ste_lint.lint("The operator restarts the service. The system shows the status.")
+        self.assertEqual(r["total"], 0)
+
+    def test_each_rule_fires(self):
+        self.assertEqual(v("Open the file; read line 3.")["semicolon"], 1)
+        self.assertEqual(v("The tool doesn't run.")["contraction"], 1)
+        self.assertEqual(v("The file is deleted by the agent.")["passive_voice"], 1)
+        self.assertEqual(v("The system is checking the queue.")["ing_main_verb"], 1)
+        self.assertGreaterEqual(v("Perform an analysis of the log.")["nominalization"], 1)
+        self.assertEqual(v("Spin up the server.")["phrasal_verb"], 1)
+        self.assertEqual(v("Utilize the cache.")["banned_word"], 1)
+        self.assertEqual(v("A seamless install.")["marketing_adjective"], 1)
+        self.assertEqual(v("It is important to note that the job stops.")["modal_hedge"], 1)
+        self.assertEqual(v(" ".join(["word"] * 21) + ".")["long_sentence(>20w)"], 1)
+
+    def test_every_word_in_the_replacement_table_is_banned(self):
+        self.assertEqual(v("Regarding the file, read it.")["banned_word"], 1)
+        self.assertEqual(v("Concerning the file, read it.")["banned_word"], 1)
+
+    def test_possessive_is_not_a_contraction(self):
+        self.assertEqual(v("The operator's screen shows the job.")["contraction"], 0)
+
+    def test_domain_noun_is_not_flagged(self):
+        text = "Python has a first-class function type."
+        self.assertEqual(v(text)["marketing_adjective"], 1)
+        soft = ste_lint.load_domain(["software"])
+        self.assertEqual(ste_lint.lint(text, domain=soft)["violations"]["marketing_adjective"], 0)
+
+    def test_domain_avoid_word_reports_replacement(self):
+        park = ste_lint.load_domain(["parking"])
+        r = ste_lint.lint("The car park has 400 spaces.", domain=park)
+        self.assertEqual(r["violations"]["domain_avoid"], 1)
+        self.assertEqual(r["domain_replacements"], {"car park": "parking facility"})
+        clean = ste_lint.lint("The parking facility has 400 spaces.", domain=park)
+        self.assertEqual(clean["violations"]["domain_avoid"], 0)
+
+    def test_dictionaries_load_with_one_type_per_word(self):
+        for name in ("software", "parking"):
+            safe, avoid = ste_lint.load_domain([name])
+            self.assertGreater(len(safe), 30)
+            self.assertGreater(len(avoid), 10)
+            self.assertEqual(len(safe), len(set(safe)), name)
+            self.assertFalse(set(safe) & set(avoid), name)
+
+    def test_unknown_domain_exits_2(self):
+        self.assertEqual(run("--domain", "nope", stdin="x").returncode, 2)
+
+    def test_code_frontmatter_and_em_dash_are_not_counted(self):
+        text = "---\ntitle: x; y\n---\n\n```\nx; y\n```\n\nOperator — restarts services.\n"
+        r = ste_lint.lint(text)
+        self.assertEqual(r["violations"]["semicolon"], 0)
+        self.assertEqual(r["em_dash(not_counted)"], 1)
+        self.assertEqual(r["total"], 0)
+
+    def test_table_cells_get_word_rules_only(self):
+        text = "| Step | Action |\n|---|---|\n| 1 | The service is restarted |\n"
+        self.assertEqual(ste_lint.lint(text)["violations"]["table_cell_word_rule"], 1)
+        self.assertEqual(ste_lint.lint(text, check_tables=False)["total"], 0)
+
+    def test_max_per100w_gate_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "doc.md"
+            f.write_text("Utilize the seamless cache; it doesn't work.\n")
+            self.assertEqual(run("--max-per100w", "1.0", str(f)).returncode, 1)
+
+    def test_max_per100w_gate_fails_on_stdin(self):
+        p = run("--max-per100w", "0.5", stdin="Utilize the seamless cache; it doesn't work.")
+        self.assertEqual(p.returncode, 1)
+
+    def test_glossary_flags_avoid_word_and_reports_name(self):
+        with tempfile.TemporaryDirectory() as d:
+            g = Path(d) / "terms.md"
+            g.write_text("| Word | Type | Meaning | Use instead |\n|---|---|---|---|\n"
+                         "| user | TN | A person who uses the tool | — |\n"
+                         "| customer | avoid | | user |\n")
+            domain = ste_lint.load_domain([], [str(g)])
+            r = ste_lint.lint("The customer opens the report.", domain=domain)
+            self.assertEqual(r["violations"]["domain_avoid"], 1)
+            self.assertEqual(r["domain_replacements"], {"customer": "user"})
+            self.assertEqual(run("--glossary", str(g), stdin="The user opens the report.").returncode, 0)
+            self.assertEqual(run("--glossary", str(g) + ".missing", stdin="x").returncode, 2)
+
+    def test_show_with_several_files_prints_one_json_object(self):
+        with tempfile.TemporaryDirectory() as d:
+            a, b = Path(d) / "a.md", Path(d) / "b.md"
+            a.write_text("The operator starts the service.\n")
+            b.write_text("The operator stops the service.\n")
+            p = run("--show", "3", str(a), str(b))
+            self.assertEqual(p.returncode, 0)
+            self.assertEqual(set(json.loads(p.stdout)), {str(a), str(b)})
+
+    def test_present_perfect_fires_with_no_hedge_exception(self):
+        self.assertEqual(v("The job has completed.")["present_perfect"], 1)
+        self.assertEqual(v("We had sent the report.")["present_perfect"], 1)
+        self.assertEqual(v("The request may have failed.")["present_perfect"], 1)
+        self.assertEqual(v("It is possible that the request failed.")["present_perfect"], 0)
+
+    def test_british_spelling_fires(self):
+        self.assertEqual(v("The behaviour of the organisation changed.")["british_spelling"], 2)
+        self.assertEqual(v("The behavior of the organization changed.")["british_spelling"], 0)
+
+    def test_this_without_noun_fires(self):
+        self.assertEqual(v("The cover is locked. This can cause damage.")["this_without_noun"], 1)
+        self.assertEqual(v("If you do this, the cover breaks.")["this_without_noun"], 1)
+        self.assertEqual(v("This error can cause damage.")["this_without_noun"], 0)
+
+    def test_latin_abbreviation_fires(self):
+        self.assertEqual(v("Use a short name, e.g. the NTP server.")["latin_abbreviation"], 1)
+        self.assertEqual(v("Add logs, metrics, etc.")["latin_abbreviation"], 1)
+
+    def test_parentheses_count_as_one_word(self):
+        words = " ".join(["word"] * 18)
+        self.assertEqual(v(f"{words} (one two three four five six).")["long_sentence(>20w)"], 0)
+        self.assertEqual(v(f"{words} one two three four five six.")["long_sentence(>20w)"], 1)
+
+    def test_wrapped_line_joins_its_sentence(self):
+        words = " ".join(["word"] * 11)
+        self.assertEqual(v(f"{words}\n{words}.")["long_sentence(>20w)"], 1)
+
+    def test_wrapped_bullets_are_not_a_long_paragraph(self):
+        text = "\n".join(f"- Item {i} starts here.\n  It wraps here." for i in range(8))
+        self.assertEqual(v(text)["long_paragraph(>6s)"], 0)
+
+    def test_checker_imports_no_network_module(self):
+        # README says the checker runs locally and sends no text anywhere.
+        tree = ast.parse(SCRIPT.read_text(encoding="utf-8"))
+        imported = {a.name.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.Import)
+                    for a in n.names}
+        imported |= {n.module.split(".")[0] for n in ast.walk(tree)
+                     if isinstance(n, ast.ImportFrom) and n.module}
+        self.assertEqual(imported, {"re", "sys", "json", "glob", "os"})
 
 
-def test_possessive_is_not_a_contraction():
-    assert v("The operator's screen shows the job.")["contraction"] == 0
-
-
-def test_domain_noun_is_not_flagged():
-    text = "Python has a first-class function type."
-    assert v(text)["marketing_adjective"] == 1
-    soft = ste_lint.load_domain(["software"])
-    assert ste_lint.lint(text, domain=soft)["violations"]["marketing_adjective"] == 0
-
-
-def test_domain_avoid_word_reports_replacement():
-    park = ste_lint.load_domain(["parking"])
-    r = ste_lint.lint("The car park has 400 spaces.", domain=park)
-    assert r["violations"]["domain_avoid"] == 1
-    assert r["domain_replacements"] == {"car park": "parking facility"}
-    assert ste_lint.lint("The parking facility has 400 spaces.", domain=park)["violations"]["domain_avoid"] == 0
-
-
-def test_dictionaries_load_with_one_type_per_word():
-    for name in ("software", "parking"):
-        safe, avoid = ste_lint.load_domain([name])
-        assert len(safe) > 30 and len(avoid) > 10
-        assert len(safe) == len(set(safe)), name
-        assert not set(safe) & set(avoid), name
-
-
-def test_unknown_domain_exits_2():
-    p = subprocess.run([sys.executable, str(SCRIPT), "--domain", "nope"],
-                       input="x", capture_output=True, text=True)
-    assert p.returncode == 2
-
-
-def test_code_frontmatter_and_em_dash_are_not_counted():
-    text = "---\ntitle: x; y\n---\n\n```\nx; y\n```\n\nOperator — restarts services.\n"
-    r = ste_lint.lint(text)
-    assert r["violations"]["semicolon"] == 0
-    assert r["em_dash(not_counted)"] == 1
-    assert r["total"] == 0
-
-
-def test_table_cells_get_word_rules_only():
-    text = "| Step | Action |\n|---|---|\n| 1 | The service is restarted |\n"
-    r = ste_lint.lint(text)
-    assert r["violations"]["table_cell_word_rule"] == 1
-    assert ste_lint.lint(text, check_tables=False)["total"] == 0
-
-
-def test_max_per100w_gate_fails(tmp_path):
-    f = tmp_path / "doc.md"
-    f.write_text("Utilize the seamless cache; it doesn't work.\n")
-    p = subprocess.run([sys.executable, str(SCRIPT), "--max-per100w", "1.0", str(f)],
-                       capture_output=True, text=True)
-    assert p.returncode == 1
-
-
-def test_present_perfect_fires_but_hedge_does_not():
-    assert v("The job has completed.")["present_perfect"] == 1
-    assert v("We had sent the report.")["present_perfect"] == 1
-    assert v("The request may have failed.")["present_perfect"] == 0
-
-
-def test_latin_abbreviation_fires():
-    assert v("Use a short name, e.g. the NTP server.")["latin_abbreviation"] == 1
-    assert v("Add logs, metrics, etc.")["latin_abbreviation"] == 1
-
-
-def test_parentheses_count_as_one_word():
-    words = " ".join(["word"] * 18)
-    assert v(f"{words} (one two three four five six).")["long_sentence(>20w)"] == 0
-    assert v(f"{words} one two three four five six.")["long_sentence(>20w)"] == 1
-
-
-def test_wrapped_line_joins_its_sentence():
-    words = " ".join(["word"] * 11)
-    assert v(f"{words}\n{words}.")["long_sentence(>20w)"] == 1
-
-
-def test_wrapped_bullets_are_not_a_long_paragraph():
-    text = "\n".join(f"- Item {i} starts here.\n  It wraps here." for i in range(8))
-    assert v(text)["long_paragraph(>6s)"] == 0
+if __name__ == "__main__":
+    unittest.main()
