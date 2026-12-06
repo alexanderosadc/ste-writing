@@ -1,13 +1,71 @@
 # ste-writing
 
-`ste-writing` is an agent skill. It makes an agent write prose in ASD-STE100
-Simplified Technical English (STE). STE uses one word for one meaning, short
-sentences, and active voice. It also includes `ste_lint.py`, a checker that counts rule
-breaks per 100 words.
+`ste-writing` is an agent skill. It makes an agent write prose with one word for
+one meaning, short sentences, and active voice. It also includes `ste_lint.py`,
+a checker that counts rule breaks per 100 words.
+
+This is an open-source pet project. It is inspired by ASD-STE100 Issue 9
+(a trademark of ASD), but it is my own interpretation of that standard and not
+the standard itself. ASD and the STEMG do not endorse it. The skill does not
+contain the standard's dictionary.
 
 Use it for documents (PRD, architecture document, README, changelog, user
 guide) and for text that an agent reads (tool description, error message,
 system prompt).
+
+## What the skill does
+
+The agent writes and rewrites prose with these rules. Strict mode applies all of
+them. It is for requirements, procedures, error messages, and tool descriptions.
+Flavored mode is lighter. It is for overviews and reports. It applies the
+sentence, voice, and punctuation rules and allows the full vocabulary.
+
+The last column shows who checks the rule. A name in code is a count that
+`ste_lint.py` reports. "Agent" means that the agent applies the rule and nothing
+verifies it.
+
+| Area | Rule | Checked by |
+|---|---|---|
+| Words | Use the short common word (`use`, not `utilize`) | `banned_word` |
+| Words | No marketing adjective | `marketing_adjective` |
+| Words | No hedge opener, for example "it is important to note" | `modal_hedge` |
+| Words | No Latin abbreviation | `latin_abbreviation` |
+| Words | American spelling | `british_spelling` |
+| Words | Use one name for one thing | `domain_avoid` with `--glossary`, else agent |
+| Words | Give each word one meaning and one part of speech | Agent |
+| Verbs | Use simple tenses only, with no perfect tense | `present_perfect` |
+| Verbs | Use an `-ing` word only in a technical noun | `ing_main_verb` |
+| Verbs | Use active voice with a named actor | `passive_voice` (it also flags correct passives) |
+| Verbs | Use a verb for an action, not a noun phrase | `nominalization` |
+| Verbs | No phrasal verb | `phrasal_verb` |
+| Sentences | Write at most 20 words in an instruction | `long_sentence(>20w)` |
+| Sentences | No contraction | `contraction` |
+| Sentences | No semicolon | `semicolon` |
+| Sentences | Keep the article and the subject | Agent |
+| Sentences | Use "this" with a noun | `this_without_noun` |
+| Instructions | Write one instruction in a sentence, in the imperative | Agent |
+| Instructions | Put the condition before the command | Agent |
+| Noun groups | Put at most three nouns in a row | Agent |
+| Paragraphs | Write at most six sentences in a paragraph | `long_paragraph(>6s)` |
+| Paragraphs | Write one topic in a paragraph | Agent |
+| Tables | Apply the word rules to cell text | `table_cell_word_rule` |
+| Safety | Put a WARNING (injury or death) or a CAUTION (damage) before the risky step | Agent |
+| Meaning | Keep each hedge, each condition, and each number. Add no fact. | Agent |
+
+The skill follows these 25 rules of its own. It does not apply the approved-word
+list of the standard, and it covers only part of the standard's other rules. The
+optional `--domain` word lists are project lists.
+
+Example:
+
+```text
+Before: It is important to note that the session may have been terminated.
+After:  It is possible that the session ended.
+```
+
+The agent runs `ste_lint.py` on the result and fixes the real hits. When it
+rewrites existing text, it lists each change with its rule and says who checked
+it. The checker finds form errors only, so a person must read the result.
 
 ## Install
 
@@ -47,18 +105,40 @@ python3 skills/ste-writing/scripts/ste_lint.py --show 10 docs/guide.md
 ```
 
 Add `--domain software` or `--domain parking` to load a dictionary from
-`references/`. A score from 0.0 to 1.0 per 100 words is clean STE. A score above 2.5 means
-that you must rewrite the prose. `SKILL.md` gives all the options.
+`references/`. Add `--glossary FILE` to flag the words that your own glossary
+marks "avoid". A score from 0.0 to 1.0 per 100 words is a low rule-break rate. A
+score above 2.5 means that you must rewrite the prose. The checker is a
+heuristic: a low score does not mean that the text is correct. `SKILL.md` gives all the
+options.
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
 | `skills/ste-writing/` | The skill: `SKILL.md` and `scripts/ste_lint.py` |
-| `skills/ste-writing/references/` | The software and parking dictionaries of technical nouns, technical verbs, and words to avoid |
+| `skills/ste-writing/references/` | The software and parking word lists |
+| `docs/` | `responsible-use.md`: data handling, validation, quality assurance, and risks |
 | `.claude-plugin/` | The Claude Code plugin and marketplace manifests |
 | `tests/ste-writing/` | Tests for the checker |
 | `evals/ste-writing/` | Trigger queries and eval cases |
+
+## Scope and limits
+
+- The output is a draft. A person stays accountable for the text. The checker
+  score is not a human review.
+- The skill does not claim that a text complies with any standard, law, or
+  certification, including ISO/IEC 42001 and the OECD AI Principles.
+- EU AI Act Article 50(4) puts the disclosure duty on the deployer who publishes
+  text on matters of public interest, not on this skill. The skill gives no
+  legal advice. Most internal documents are out of scope.
+- The skill adds no disclosure line by default. Ask for one, and the agent adds
+  "Drafted with AI assistance." at the top of the text.
+- The checker runs on your machine. It imports only the Python standard library
+  and sends no text anywhere. The agent that rewrites your text is a different
+  matter: its model provider receives the text, under the terms of your setup.
+
+Read `docs/responsible-use.md` for data handling, model validation, quality
+assurance, and the risk table.
 
 ## License
 
