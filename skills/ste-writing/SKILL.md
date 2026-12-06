@@ -1,10 +1,16 @@
 ---
 name: ste-writing
-description: 'Writes and rewrites prose with one word for one meaning, short sentences, and active voice. Use this skill whenever you write, draft, edit, or review a document of any kind — PRD, requirement, architecture document, UX specification, research report, release plan, backlog, story, review report, README, changelog, or user guide. Also use it for text that an agent or a program reads without a human to resolve ambiguity — a tool description, an error message, a system prompt, an inter-agent instruction, or a status report. Use it when the user asks for plain English, simple English, B1 English, Simplified Technical English, a plain-language rewrite, clearer docs, or text without filler words. Not for code, JSON, queue names, Mermaid syntax, or creative and marketing copy.'
+description: 'Use when you write, edit, or review prose: a PRD, story, README, error message, or tool description. Plain or Simplified Technical English, B1. Not for code, JSON, or marketing copy.'
 license: MIT
+allowed-tools: Read, Bash(python3 *ste_lint.py*)
+metadata:
+  author: Alex Osadcenco
+  tags: [writing, documentation, plain-language, controlled-english, linter]
 ---
 
 # ste-writing
+
+## Purpose
 
 Write prose with the rules of this skill: one word for one meaning, short
 sentences, and active voice.
@@ -231,6 +237,18 @@ Bad, and the reason:
   able to effectively handle sessions." — hedge opener, three banned words,
   passive voice, 30 words, no concrete action.
 
+## Examples
+
+A rewrite keeps the meaning and changes only the form.
+
+```text
+Before: The cache must be cleared prior to the deployment.
+After:  Clear the cache before the deployment.
+
+Before: Contact the release manager if the build fails.
+After:  If the build fails, contact the release manager.
+```
+
 ## Before you deliver text
 
 1. Run the checker. Fix each hit that is a real break. A hit on a correct
@@ -247,6 +265,17 @@ Bad, and the reason:
 3. Do not deliver text that scores above 2.5. Tell the user the final score
    and each hit that you left.
 
+## Prerequisites
+
+- Python 3. The checker needs no other package.
+- A shell that runs `python3`.
+
+## Scripts
+
+| Script | Use | Input | Output |
+|---|---|---|---|
+| `scripts/ste_lint.py` | Counts rule breaks per 100 words | Markdown or plain text, from files or stdin | One summary line per file, or JSON with `--show` |
+
 ## Run the checker
 
 The checker is `scripts/ste_lint.py` in the folder of this skill. In the
@@ -258,34 +287,12 @@ rows leave the sentence and paragraph checks, then the cell text returns for the
 word checks.
 
 ```bash
-# One or more files: summary line per file
 python3 "<skill folder>/scripts/ste_lint.py" path/to/doc.md
-
-# Full detail as JSON: worst sentences and offending table cells
-python3 "<skill folder>/scripts/ste_lint.py" --show 10 path/to/doc.md
-
-# Every Markdown file under docs/, worst first
-python3 "<skill folder>/scripts/ste_lint.py" --rank "docs/**/*.md"
-
-# Prose only, ignore table cells
-python3 "<skill folder>/scripts/ste_lint.py" --skip-tables path/to/doc.md
-
-# Load one or more domain dictionaries from references/
-python3 "<skill folder>/scripts/ste_lint.py" --domain software,parking path/to/doc.md
-
-# Flag the words that a project glossary marks "avoid"
-python3 "<skill folder>/scripts/ste_lint.py" --glossary docs/glossary.md path/to/doc.md
-
-# Fail when the text is above a limit (useful in a review gate)
-python3 "<skill folder>/scripts/ste_lint.py" --max-per100w 2.0 path/to/doc.md
-
-# Short text from stdin, for example a tool description
-echo "The file is deleted by the agent." | python3 "<skill folder>/scripts/ste_lint.py"
 ```
 
-A glossary file uses the table format of the files in `references/`: one row per
-word with the columns Word, Type, Meaning, and Use instead. Mark a word to avoid
-with the type `avoid`.
+For all options, read `references/checker-usage.md`. The options are `--show`,
+`--rank`, `--skip-tables`, `--domain`, `--glossary`, `--max-per100w`, and input
+from stdin.
 
 Read the `total_per100w` number. It is violations per 100 words.
 
@@ -297,6 +304,18 @@ Read the `total_per100w` number. It is violations per 100 words.
 
 The checker flags every sentence over 20 words. A descriptive sentence of up to
 25 words is allowed, so you can leave that hit.
+
+## Troubleshooting
+
+For a checker error or an unexpected score, read `references/troubleshooting.md`.
+
+## Limitations
+
+- The checker finds form errors only. It cannot see a changed hedge, a lost
+  condition, or a fact that the author did not write.
+- The skill interprets a subset of the ASD-STE100 rules in its own way.
+  It does not check text against the full standard.
+- The word lists cover English only.
 
 ## Change list
 

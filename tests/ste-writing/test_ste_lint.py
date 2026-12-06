@@ -8,6 +8,8 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[2] / "skills/ste-writing/scripts/ste_lint.py"
+# Do not write a __pycache__ folder into the skill folder. A scanner flags it.
+sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location("ste_lint", SCRIPT)
 ste_lint = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ste_lint)
@@ -70,6 +72,19 @@ class SteLintTest(unittest.TestCase):
 
     def test_unknown_domain_exits_2(self):
         self.assertEqual(run("--domain", "nope", stdin="x").returncode, 2)
+
+    def test_bad_arguments_exit_2_with_a_message(self):
+        for args in (["--show"], ["--show", "x"], ["--show", "-1"],
+                     ["--max-per100w", "high"], ["--domain"]):
+            p = run(*args, stdin="x")
+            self.assertEqual(p.returncode, 2, args)
+            self.assertIn("ste_lint:", p.stderr, args)
+
+    def test_long_paragraph_counts_prose_but_not_list_items(self):
+        prose = " ".join(f"The operator starts job {n}." for n in range(7))
+        self.assertEqual(ste_lint.count_long_paragraphs(prose), 1)
+        items = "\n".join(f"- The operator starts job {n}." for n in range(7))
+        self.assertEqual(ste_lint.count_long_paragraphs(items), 0)
 
     def test_code_frontmatter_and_em_dash_are_not_counted(self):
         text = "---\ntitle: x; y\n---\n\n```\nx; y\n```\n\nOperator — restarts services.\n"

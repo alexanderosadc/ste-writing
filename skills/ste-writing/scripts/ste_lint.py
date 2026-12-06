@@ -57,6 +57,18 @@ PP_IRREG = r"(?:done|made|sent|read|built|kept|held|set|put|run|written|shown|gi
 
 REF_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "references")
 
+MAX_INSTRUCTION_WORDS = 20    # longest sentence the word-count rule allows
+MAX_PARAGRAPH_SENTENCES = 6   # longest paragraph the paragraph rule allows
+CELL_PREVIEW_CHARS = 160      # table cell text kept in a finding
+SENTENCE_PREVIEW_CHARS = 300  # sentence text kept in the --show output
+SAMPLE_LIMIT = 6              # sample words listed per rule
+CELL_SUMMARY_LIMIT = 5        # cell findings listed when --show is off
+EXIT_USAGE = 2                # exit code for a bad argument or a missing file
+MIN_TABLE_COLUMNS = 4         # a dictionary row needs Word, Type, Meaning, Use instead
+JSON_INDENT = 2               # spaces in the JSON output
+SCORE_DECIMALS = 2            # decimals in the per-100-word score
+NAME_COLUMN_WIDTH = 44        # width of the file name column in the summary line
+
 
 def load_table(path):
     """Read one dictionary or glossary table.
@@ -70,7 +82,7 @@ def load_table(path):
             if not line.lstrip().startswith("|"):
                 continue
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
-            if len(cells) < 4:
+            if len(cells) < MIN_TABLE_COLUMNS:
                 continue
             if cells[1] in ("TN", "TV"):
                 safe.append(cells[0].lower())
@@ -189,10 +201,10 @@ def cell_findings(cells, safe=(), avoid=None):
                                ("hedge opener", MODAL_HEDGE),
                                ("phrasal verb", PHRASAL)):
             for hit in count_ci(c, phrases, safe)[1]:
-                found.append({"rule": label, "term": hit, "cell": c[:160]})
+                found.append({"rule": label, "term": hit, "cell": c[:CELL_PREVIEW_CHARS]})
         for hit in count_ci(c, list(avoid or {}))[1]:
             found.append({"rule": "domain avoid word", "term": hit,
-                          "use_instead": avoid[hit], "cell": c[:160]})
+                          "use_instead": avoid[hit], "cell": c[:CELL_PREVIEW_CHARS]})
         for label, pattern in (("passive voice", rf"\b{BE}\s+(?:\w+ed|{PP_IRREG})\b"),
                                ("-ing main verb", rf"\b{BE}\s+\w+ing\b"),
                                ("nominalization", NOMINALIZATION),
@@ -201,7 +213,7 @@ def cell_findings(cells, safe=(), avoid=None):
                                ("contraction", CONTRACTION)):
             m = re.search(pattern, c, re.I)
             if m:
-                found.append({"rule": label, "term": m.group(0), "cell": c[:160]})
+                found.append({"rule": label, "term": m.group(0), "cell": c[:CELL_PREVIEW_CHARS]})
     return found
 
 
@@ -249,6 +261,33 @@ def count_ci(text, phrases, safe=()):
     return n, hits
 
 
+def prose_lines(paragraph):
+    """Return the lines of a paragraph that are prose, not list items.
+
+    A line that continues a list item (indented under it) is not prose.
+    """
+    prose, in_list = [], False
+    for ln in paragraph.split("\n"):
+        if not ln.strip():
+            continue
+        if LIST_LINE.match(ln):
+            in_list = True
+        elif not (in_list and ln[:1] in " \t"):
+            in_list = False
+            prose.append(ln)
+    return prose
+
+
+def count_long_paragraphs(body):
+    """Count the paragraphs with more than MAX_PARAGRAPH_SENTENCES sentences."""
+    n = 0
+    for p in re.split(r"\n\s*\n", body):
+        prose = prose_lines(p)
+        if prose and len(sentences("\n".join(prose))) > MAX_PARAGRAPH_SENTENCES:
+            n += 1
+    return n
+
+
 def lint(text, show=0, check_tables=True, domain=((), {})):
     safe, avoid = domain
     body = clean(text)
@@ -256,7 +295,7 @@ def lint(text, show=0, check_tables=True, domain=((), {})):
     sents = sentences(body)
     words = (sum(wc(s) for s in sents) + sum(wc(c) for c in cells)) or 1
     v = {}
-    longs = sorted(((slen(s), s) for s in sents if slen(s) > 20), reverse=True)
+    longs = sorted(((slen(s), s) for s in sents if slen(s) > MAX_INSTRUCTION_WORDS), reverse=True)
     v["long_sentence(>20w)"] = len(longs)
     v["semicolon"] = body.count(";")
     v["contraction"] = len(re.findall(CONTRACTION, body, re.I))
@@ -272,19 +311,7 @@ def lint(text, show=0, check_tables=True, domain=((), {})):
     v["marketing_adjective"], mh = count_ci(body, MARKETING, safe)
     v["modal_hedge"], _ = count_ci(body, MODAL_HEDGE, safe)
     v["domain_avoid"], dh = count_ci(body, list(avoid))
-    v["long_paragraph(>6s)"] = 0
-    for p in re.split(r"\n\s*\n", body):
-        prose, in_list = [], False
-        for ln in p.split("\n"):
-            if not ln.strip():
-                continue
-            if LIST_LINE.match(ln):
-                in_list = True
-            elif not (in_list and ln[:1] in " \t"):
-                in_list = False
-                prose.append(ln)
-        if prose and len(sentences("\n".join(prose))) > 6:
-            v["long_paragraph(>6s)"] += 1
+    v["long_paragraph(>6s)"] = count_long_paragraphs(body)
     cf = cell_findings(cells, safe, avoid)
     v["table_cell_word_rule"] = len(cf)
     em = body.count("—") + body.count("–")
@@ -292,55 +319,79 @@ def lint(text, show=0, check_tables=True, domain=((), {})):
     out = {
         "words": words, "sentences": len(sents), "table_cells": len(cells),
         "violations": v, "total": total,
-        "total_per100w": round(total*100.0/words, 2),
+        "total_per100w": round(total*100.0/words, SCORE_DECIMALS),
         "em_dash(not_counted)": em,
         "longest_sentence_words": (longs[0][0] if longs else max((slen(s) for s in sents), default=0)),
-        "sample_marketing": list(dict.fromkeys(mh))[:6],
-        "sample_banned": list(dict.fromkeys(bh))[:6],
-        "sample_phrasal": list(dict.fromkeys(ph))[:6],
+        "sample_marketing": list(dict.fromkeys(mh))[:SAMPLE_LIMIT],
+        "sample_banned": list(dict.fromkeys(bh))[:SAMPLE_LIMIT],
+        "sample_phrasal": list(dict.fromkeys(ph))[:SAMPLE_LIMIT],
     }
     if avoid:
         out["domain_replacements"] = {w: avoid[w] for w in dict.fromkeys(dh)}
     if show:
-        out["worst_sentences"] = [{"words": n, "text": s[:300]} for n, s in longs[:show]]
+        out["worst_sentences"] = [{"words": n, "text": s[:SENTENCE_PREVIEW_CHARS]} for n, s in longs[:show]]
         out["table_cell_findings"] = cf[:show]
     elif cf:
-        out["table_cell_findings"] = cf[:5]
+        out["table_cell_findings"] = cf[:CELL_SUMMARY_LIMIT]
     return out
 
 
-def main():
-    argv = sys.argv[1:]
-    show = 0; rank = False; limit = None; files = []; tables = True; names = []; glossaries = []
+def parse_args(argv):
+    """Read the command line. Raise ValueError with a clear message on a bad argument."""
+    opts = {"show": 0, "rank": False, "limit": None, "files": [], "tables": True,
+            "names": [], "glossaries": [], "help": False}
+    converters = {"--show": int, "--max-per100w": float, "--domain": str, "--glossary": str}
     i = 0
     while i < len(argv):
         a = argv[i]
-        if a == "--show":
-            i += 1; show = int(argv[i])
+        if a in converters:
+            if i + 1 >= len(argv):
+                raise ValueError(f"{a} needs a value")
+            try:
+                value = converters[a](argv[i + 1])
+            except ValueError:
+                raise ValueError(f"{a} needs a number, not {argv[i + 1]!r}") from None
+            i += 1
+            if a == "--show":
+                opts["show"] = value
+            elif a == "--max-per100w":
+                opts["limit"] = value
+            elif a == "--domain":
+                opts["names"] = [n.strip() for n in value.split(",") if n.strip()]
+            else:
+                opts["glossaries"].append(value)
         elif a == "--rank":
-            rank = True
+            opts["rank"] = True
         elif a == "--skip-tables":
-            tables = False
-        elif a == "--domain":
-            i += 1; names = [n.strip() for n in argv[i].split(",") if n.strip()]
-        elif a == "--glossary":
-            i += 1; glossaries.append(argv[i])
-        elif a == "--max-per100w":
-            i += 1; limit = float(argv[i])
+            opts["tables"] = False
         elif a in ("-h", "--help"):
-            print(__doc__); return 0
+            opts["help"] = True
         else:
-            files.append(a)
+            opts["files"].append(a)
         i += 1
+    if opts["show"] < 0:
+        raise ValueError("--show needs a number of 0 or more")
+    return opts
+
+
+def main():
+    try:
+        opts = parse_args(sys.argv[1:])
+    except ValueError as e:
+        print(f"ste_lint: {e}", file=sys.stderr); return EXIT_USAGE
+    if opts["help"]:
+        print(__doc__); return 0
+    show, rank, limit, files = opts["show"], opts["rank"], opts["limit"], opts["files"]
+    tables = opts["tables"]
 
     try:
-        domain = load_domain(names, glossaries)
+        domain = load_domain(opts["names"], opts["glossaries"])
     except OSError as e:
-        print(f"cannot load dictionary: {e}", file=sys.stderr); return 2
+        print(f"cannot load dictionary: {e}", file=sys.stderr); return EXIT_USAGE
 
     if not files:
         r = lint(sys.stdin.read(), show, tables, domain)
-        print(json.dumps(r, indent=2))
+        print(json.dumps(r, indent=JSON_INDENT))
         if limit is not None and r["total_per100w"] > limit:
             print(f"FAIL stdin: {r['total_per100w']} per100w > {limit}", file=sys.stderr)
             return 1
@@ -351,12 +402,12 @@ def main():
         exp += sorted(glob.glob(f, recursive=True)) if any(c in f for c in "*?[") else [f]
     exp = [f for f in exp if os.path.isfile(f)]
     if not exp:
-        print("no files matched", file=sys.stderr); return 2
+        print("no files matched", file=sys.stderr); return EXIT_USAGE
 
     if len(exp) == 1 and (show or limit is not None):
         with open(exp[0], encoding="utf-8") as fh:
             r = lint(fh.read(), show, tables, domain)
-        print(json.dumps(r, indent=2))
+        print(json.dumps(r, indent=JSON_INDENT))
         if limit is not None and r["total_per100w"] > limit:
             print(f"FAIL {exp[0]}: {r['total_per100w']} per100w > {limit}", file=sys.stderr)
             return 1
@@ -369,14 +420,14 @@ def main():
     if show:
         # --show on several files: one JSON object, keyed by file path.
         print(json.dumps({f: lint(open(f, encoding="utf-8").read(), show, tables, domain)
-                          for f, _ in rows}, indent=2))
+                          for f, _ in rows}, indent=JSON_INDENT))
         return 0
     if rank:
         rows.sort(key=lambda x: -x[1]["total_per100w"])
     worst = 0.0
     for f, r in rows:
         worst = max(worst, r["total_per100w"])
-        print(f"{os.path.basename(f)[:44]:44} words={r['words']:6d} total={r['total']:5d} "
+        print(f"{os.path.basename(f)[:NAME_COLUMN_WIDTH]:{NAME_COLUMN_WIDTH}} words={r['words']:6d} total={r['total']:5d} "
               f"per100w={r['total_per100w']:6.2f} longest={r['longest_sentence_words']:3d} "
               f"cells={r['violations']['table_cell_word_rule']:3d} "
               f"em_dash={r['em_dash(not_counted)']:3d}")
