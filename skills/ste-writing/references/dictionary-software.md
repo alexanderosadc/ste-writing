@@ -15,6 +15,9 @@ Every word in this file has one type. If a word is a TN here, do not use it as
 a verb. If the project glossary gives a different name for the same thing, use
 the glossary name.
 
+This file is a project list. It is not the ASD-STE100 dictionary, and ASD has
+not approved it.
+
 The checker loads this file with `--domain software`. It does not flag a TN or
 a TV, and it reports each "avoid" word with its replacement.
 
