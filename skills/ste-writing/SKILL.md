@@ -1,17 +1,13 @@
 ---
 name: ste-writing
-description: Writes and rewrites prose in ASD-STE100 Simplified Technical English. Use this skill whenever you write, draft, edit, or review a document of any kind — PRD, requirement, architecture document, UX specification, research report, release plan, backlog, story, review report, README, changelog, or user guide. Also use it for text that an agent or a program reads without a human to resolve ambiguity — a tool description, an error message, a system prompt, an inter-agent instruction, or a status report. Use it when the user asks for plain English, simple English, B1 English, Simplified Technical English, a plain-language rewrite, clearer docs, or text that does not sound like AI. Not for code, JSON, queue names, Mermaid syntax, or creative and marketing copy.
+description: 'Writes and rewrites prose with one word for one meaning, short sentences, and active voice. Use this skill whenever you write, draft, edit, or review a document of any kind — PRD, requirement, architecture document, UX specification, research report, release plan, backlog, story, review report, README, changelog, or user guide. Also use it for text that an agent or a program reads without a human to resolve ambiguity — a tool description, an error message, a system prompt, an inter-agent instruction, or a status report. Use it when the user asks for plain English, simple English, B1 English, Simplified Technical English, a plain-language rewrite, clearer docs, or text without filler words. Not for code, JSON, queue names, Mermaid syntax, or creative and marketing copy.'
 license: MIT
 ---
 
 # ste-writing
 
-Write prose in ASD-STE100 Simplified Technical English (STE). STE is a
-controlled writing standard. It uses one word for one meaning, short
-sentences, and active voice. Aircraft manuals use it so that non-native readers
-understand the text on the first read. An agent that reads a tool description
-has the same problem. It cannot ask the author what a sentence means. STE text
-is at about CEFR level B1.
+Write prose with the rules of this skill: one word for one meaning, short
+sentences, and active voice.
 
 ## Where the rules apply
 
@@ -25,7 +21,7 @@ Do not apply the rules to:
 - Code, JSON, YAML, queue names, file paths, and command syntax.
 - Mermaid block syntax (shapes, arrows). The diagram **labels** still follow
   the word rules.
-- Quoted text from a source document. Quote it exactly, then explain it in STE.
+- Quoted text from a source document. Quote it exactly, then explain it with these rules.
 - Glossary entries that define a term.
 - Creative or marketing copy, where voice is the point.
 
@@ -35,6 +31,8 @@ Do not apply the rules to:
 |---|---|---|
 | **Strict** | Requirement statements, acceptance criteria, edge cases, procedures, safety instructions, error messages, tool descriptions, operator instructions | Every rule below, both length caps, one instruction per sentence |
 | **Flavored** | Overviews, journeys, research reports, rationale, risk notes, backlog notes, READMEs | Sentence length, active voice, plain verbs, no semicolons, no contractions. Full vocabulary range is allowed |
+
+Flavored text keeps the full vocabulary. It is a lighter style. Do not call it controlled English.
 
 ## Rules
 
@@ -78,7 +76,7 @@ Do not apply the rules to:
 - No Latin abbreviations. Write "for example", not `e.g.`. Write "that is",
   not `i.e.`. Write the full list, or "and other items", not `etc.`
 - Keep domain nouns. Words such as rate limit, rollback, load balancer,
-  idempotency key, and grace period are correct technical nouns. STE keeps
+  idempotency key, and grace period are correct technical nouns. These rules keep
   technical nouns. It removes vague verbs and decoration.
 - For a software text, read `references/dictionary-software.md`. For a parking
   text, read `references/dictionary-parking.md`. Use each listed word only with
@@ -105,9 +103,9 @@ Do not apply the rules to:
 - Use only these verb forms: infinitive, imperative, simple present, simple
   past, and simple future. You can also use the past participle as an
   adjective ("the installed package").
-- Do not use the present perfect or the past perfect. Write "the job
-  completed", not "the job has completed". The one exception is a hedge: "may
-  have failed" stays (see "Keep the meaning").
+- Do not use the present perfect or the past perfect, with no exception. Write
+  "the job completed", not "the job has completed". Write "it is possible that
+  the request failed", not "the request may have failed".
 - Active voice with a named actor. Write "the operator stops the service".
   Do not write "the service is stopped".
 - Passive voice is allowed only in descriptive text when the actor is unknown.
@@ -138,6 +136,9 @@ Do not apply the rules to:
   Write "this error", not "this".
 - Use connecting words, such as "then", "but", "because", and "for this
   reason", to link short sentences about one topic.
+- Keep "that" after a verb such as "make sure", "show", and "recommend". Write
+  "make sure that the valve is closed".
+- Use gender-neutral words for people. Write "the operator", not "he".
 - If a word swap does not make the sentence clear, change the sentence
   structure.
 
@@ -156,22 +157,22 @@ Do not apply the rules to:
 
 Put a safety instruction before the step that has the risk.
 
-1. Start with a signal word. Use **WARNING** for a risk to people, a security
-   risk, or a permanent loss of data. Use **CAUTION** for a risk of damage to
-   equipment, to a service, or to data that you can recover.
+1. Start with a signal word. Use **WARNING** for a risk of injury or death.
+   Use **CAUTION** for a risk of damage to objects, for example equipment, a
+   service, or data.
 2. Give a clear command or condition.
 3. Say what the risk is, or what can occur.
 
-Example: "WARNING: Make a backup before you run the migration. The migration
+Example: "CAUTION: Make a backup before you run the migration. The migration
 deletes the old tables. You cannot recover them."
 
 ### Keep the meaning
 
 A short rewrite that changes the claim is a wrong rewrite.
 
-- Keep the strength of every hedge. "The request may have failed" stays "may
-  have failed". It does not become "the request failed", because the author
-  did not know that.
+- Keep the strength of every hedge. "The request may have failed" becomes "It
+  is possible that the request failed". It does not become "the request
+  failed", because the author did not know that.
 - Do not add a cause, a number, or a fact that the source does not state.
 - If a shorter sentence loses a condition, a scope limit, or a number, keep
   the longer sentence.
@@ -188,6 +189,8 @@ A short rewrite that changes the claim is a wrong rewrite.
 
 ### Paragraphs
 
+- Give information gradually: general first, then detail. Repeat the key word
+  of a topic in each related sentence, so the reader follows one thread.
 - One topic per paragraph. Maximum six sentences per paragraph.
 - Start a paragraph with a sentence that gives its topic.
 - Prefer a table or a vertical list over a long paragraph.
@@ -228,83 +231,114 @@ Bad, and the reason:
   able to effectively handle sessions." — hedge opener, three banned words,
   passive voice, 30 words, no concrete action.
 
-## Self-lint before you deliver text
+## Before you deliver text
 
-Check every point. Fix the text before you show it to the user.
-
-1. Any sentence over the word limit? Split it.
-2. Any semicolon, contraction, or Latin abbreviation? Replace it.
-3. Any passive voice with a known actor, or any passive in an instruction?
-   Make it active.
-4. Any present perfect, `-ing` main verb, nominalization, or phrasal verb?
-   Replace it with a simple tense or a plain verb.
-5. Any word used as two parts of speech, or a noun cluster of more than three
-   nouns? Rewrite it.
-6. Same object named two ways? Pick one name.
-7. Any marketing adjective, hedge opener, or "this" without a noun? Fix it.
-8. Any dropped article or subject? Put it back.
-9. Any paragraph over six sentences? Split it.
-10. Any risk to people, security, or data without a WARNING or CAUTION? Add it.
-11. Any hedge made stronger, or any fact added? Restore the source meaning.
+1. Run the checker. Fix each hit that is a real break. A hit on a correct
+   sentence can stay.
+2. Check by hand what the checker cannot see:
+   - A hedge made stronger, or a fact added. Restore the source meaning.
+   - A word used as two parts of speech, or a noun cluster of more than three
+     nouns.
+   - A dropped article or subject, or "this" without a noun.
+   - Two names for one object.
+   - A note that holds an instruction.
+   - A risk of injury, or of damage to equipment, a service, or data, with no WARNING or CAUTION.
+   - A wrong word in a Mermaid label.
+3. Do not deliver text that scores above 2.5. Tell the user the final score
+   and each hit that you left.
 
 ## Run the checker
 
-The checker is `scripts/ste_lint.py` in the folder of this skill. It needs
-Python 3 and no packages. It counts the rule breaks that a machine can see.
-It ignores YAML frontmatter, code blocks, Mermaid blocks, inline code, and HTML
-comments. Table rows leave the sentence and paragraph checks, then the cell text
-returns for the word checks.
+The checker is `scripts/ste_lint.py` in the folder of this skill. In the
+commands below, `<skill folder>` is the base directory that the host reports for
+this skill. Use the full path, because the working directory is not the skill
+folder. The checker needs Python 3 and no packages. It ignores YAML
+frontmatter, code blocks, Mermaid blocks, inline code, and HTML comments. Table
+rows leave the sentence and paragraph checks, then the cell text returns for the
+word checks.
 
 ```bash
 # One or more files: summary line per file
-python3 scripts/ste_lint.py path/to/doc.md
+python3 "<skill folder>/scripts/ste_lint.py" path/to/doc.md
 
 # Full detail as JSON: worst sentences and offending table cells
-python3 scripts/ste_lint.py --show 10 path/to/doc.md
+python3 "<skill folder>/scripts/ste_lint.py" --show 10 path/to/doc.md
 
 # Every Markdown file under docs/, worst first
-python3 scripts/ste_lint.py --rank "docs/**/*.md"
+python3 "<skill folder>/scripts/ste_lint.py" --rank "docs/**/*.md"
 
 # Prose only, ignore table cells
-python3 scripts/ste_lint.py --skip-tables path/to/doc.md
+python3 "<skill folder>/scripts/ste_lint.py" --skip-tables path/to/doc.md
 
 # Load one or more domain dictionaries from references/
-python3 scripts/ste_lint.py --domain software,parking path/to/doc.md
+python3 "<skill folder>/scripts/ste_lint.py" --domain software,parking path/to/doc.md
+
+# Flag the words that a project glossary marks "avoid"
+python3 "<skill folder>/scripts/ste_lint.py" --glossary docs/glossary.md path/to/doc.md
 
 # Fail when the text is above a limit (useful in a review gate)
-python3 scripts/ste_lint.py --max-per100w 2.0 path/to/doc.md
+python3 "<skill folder>/scripts/ste_lint.py" --max-per100w 2.0 path/to/doc.md
 
 # Short text from stdin, for example a tool description
-echo "The file is deleted by the agent." | python3 scripts/ste_lint.py
+echo "The file is deleted by the agent." | python3 "<skill folder>/scripts/ste_lint.py"
 ```
+
+A glossary file uses the table format of the files in `references/`: one row per
+word with the columns Word, Type, Meaning, and Use instead. Mark a word to avoid
+with the type `avoid`.
 
 Read the `total_per100w` number. It is violations per 100 words.
 
 | Score | Meaning |
 |---|---|
-| 0.0 – 1.0 | Clean STE |
+| 0.0 – 1.0 | Low rule-break rate |
 | 1.0 – 2.5 | Acceptable for a first draft. Fix the long sentences |
 | Above 2.5 | Rewrite the prose |
 
-## What the checker cannot do
+The checker flags every sentence over 20 words. A descriptive sentence of up to
+25 words is allowed, so you can leave that hit.
 
-The checker checks the **form** of the text. It cannot find a wrong
-requirement, an invented persona, or a paragraph with no meaning. A clean
-score on a hollow document is still a hollow document. Review the content
-separately.
+## Change list
 
-The checker does not see these rules. Check them yourself:
+When you rewrite existing text, end the reply with a list. For each change, give
+the old text, the new text, and the rule. Name a rule that the checker counts by
+its checker name, and mark it "checker". Describe any other rule in a few words,
+and mark it "agent". The checker verified a "checker" rule. An "agent" rule is
+your own claim. Keep the list out of the document. For new text, give the
+checker score only.
 
-- Hedges and added facts.
-- Parts of speech and noun clusters.
-- Dropped words, and "this" without a noun.
-- Notes with instructions, and safety instructions.
-- Labels in a Mermaid diagram.
+## Human review
 
-## Source
+Your output is a draft. A person stays accountable for the text. The checker
+score and your own checks are not human review.
 
-ASD-STE100 Issue 9 (January 2025). This skill applies the
-rules that do not need the STE dictionary. The STE dictionary of approved words
-is copyrighted. For this reason, this skill uses a principle in its place.
-Choose the plainest common word, and use it the same way every time. Request
-the standard free from https://asd-ste100.org. Do not paste its dictionary.
+- Tell the user that a person must review the text before it is published or
+  used for a decision.
+- Do not write that a person reviewed or approved the text, unless the user says
+  so in this session.
+- Do not say whether a review removes a duty to disclose the use of AI. The
+  publisher decides.
+
+## Late edits
+
+A person approved the text when the user says so, or when the document has an
+approved status. If you change that text afterward, even to fix a checker hit,
+say: "This text changed after approval. It needs a new review." List each
+changed passage, so the reviewer reads only what changed.
+
+## Claims
+
+Do not say that a text or this skill is compliant with a standard, a law, or a
+certification, because nobody has assessed it against them. If the user asks,
+say that the skill applies its own interpretation of a subset of rules and that
+the checker finds form errors only.
+
+## Disclosure line
+
+When the user or the project instructions ask for a disclosure line, put this
+line first in the text, as plain text and not in a comment:
+
+> Drafted with AI assistance.
+
+Give no legal advice. If the user asks whether a disclosure is required, say
+that the publisher decides.
