@@ -1,6 +1,6 @@
 ---
 name: ste-writing
-description: 'Use when you write, edit, or review prose: a PRD, story, README, error message, or tool description. Plain or Simplified Technical English, B1. Not for code, JSON, or marketing copy.'
+description: 'Use when you write, edit, or review prose: a PRD, README, error message, or tool description. Plain or Simplified Technical English. Includes a checker script. Not for code, JSON, or marketing copy.'
 license: MIT
 allowed-tools: Read, Bash(python3 *ste_lint.py*)
 metadata:
@@ -217,6 +217,28 @@ paragraph rule do not apply to it. Every **word** rule still applies:
 
 The checker applies these rules to cell text. See `table_cell_word_rule` in the
 output.
+
+## Short replies
+
+Apply this section to chat replies, status lines, and review comments. The
+rules above already keep a saved document short. This section removes the
+extra words that a reader does not need.
+
+- Give the answer first. Then give the reason. Then give the next step.
+- Do not write a greeting, an apology, a recap, or an offer of more help.
+- Do not write a sentence that says what you will do. Do it.
+- Do not use the filler words "just", "really", "basically", "actually", and
+  "simply".
+- Keep the subject, the verb, and the articles. Do not write fragments to save
+  words.
+- Copy code, commands, paths, numbers, IDs, and error text exactly.
+- For a tool run with many steps, write one line before the run. Write one
+  line for each phase change and one line with the result. Write no text
+  between routine tool calls.
+- A reply of fewer than three sentences needs no checker run.
+
+Write these in full: a safety instruction, a security warning, a question to
+the user, the change list, and the human review notice.
 
 ## Writing a requirement
 

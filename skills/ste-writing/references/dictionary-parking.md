@@ -1,6 +1,6 @@
 # Parking dictionary
 
-Read this file when the text is about parking facilities, parking access and
+Use this dictionary for a text about parking facilities, parking access and
 revenue control, or parking payment. STE lets an industry
 approve its own technical nouns (TN) and technical verbs (TV). This file is
 that list for the parking industry. It contains only general industry terms.

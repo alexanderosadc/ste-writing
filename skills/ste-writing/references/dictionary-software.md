@@ -1,6 +1,6 @@
 # Software engineering dictionary
 
-Read this file when the text is about software, infrastructure, or data. STE
+Use this dictionary for a text about software, infrastructure, or data. STE
 lets a field approve its own technical nouns (TN) and technical
 verbs (TV). This file is that list for software engineering.
 
