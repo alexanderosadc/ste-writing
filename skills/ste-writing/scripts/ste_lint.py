@@ -22,6 +22,7 @@ Changes from the original:
   - Adds --domain, which loads a dictionary from references/.
   - Adds checks for British spelling and "this" with no noun.
   - Adds --glossary, which loads a project glossary in the same table format.
+    The last glossary wins over the dictionaries and the earlier glossaries.
   - The em dash is reported but is NOT counted as a violation. STE does not
     ban it, and documents use it as a definition marker.
 
@@ -91,15 +92,52 @@ def load_table(path):
     return safe, avoid
 
 
+def term_pattern(term):
+    """Return a pattern that matches a whole term and its regular plural."""
+    body = re.escape(term) + "(?:s|es)?"
+    if re.search(r"[^aeiou\W]y$", term):
+        body = f"(?:{body}|{re.escape(term[:-1])}ies)"
+    return rf"(?<![a-z]){body}(?![a-z])"
+
+
+def same_term(a, b):
+    """Tell if two terms are equal, or if one is the plural of the other."""
+    return bool(re.fullmatch(term_pattern(a), b) or re.fullmatch(term_pattern(b), a))
+
+
 def load_domain(names, glossaries=()):
-    """Read references/dictionary-<name>.md for each name, then each glossary file."""
+    """Read references/dictionary-<name>.md for each name, then each glossary file.
+
+    The last file wins. Its rows replace the earlier rows for the same term. Its
+    avoid words also remove each earlier approved phrase that contains them.
+    """
     paths = [os.path.join(REF_DIR, f"dictionary-{n}.md") for n in names] + list(glossaries)
     safe, avoid = [], {}
     for path in paths:
         s, a = load_table(path)
-        safe += s
+        safe = [t for t in safe if not any(re.search(term_pattern(w), t) or same_term(w, t) for w in a)] + s
+        avoid = {w: use for w, use in avoid.items() if not any(same_term(w, t) for t in (*s, *a))}
         avoid.update(a)
     return safe, avoid
+
+
+def avoid_finder(avoid, safe):
+    """Return a function that lists the avoid words in a text.
+
+    The longest term matches first, so an approved phrase hides an avoid word
+    inside it, and no passage counts two times.
+    """
+    if not avoid:
+        return lambda text: []
+    words = [re.compile(term_pattern(w)) for w in avoid]
+    phrases = [t for t in safe if any(w.search(t) for w in words)]
+    terms = sorted([*avoid, *phrases], key=len, reverse=True)
+    pattern = re.compile("|".join(f"({term_pattern(t)})" for t in terms))
+
+    def find(text):
+        hits = (terms[m.lastindex - 1] for m in pattern.finditer(text.lower()))
+        return [t for t in hits if t in avoid]
+    return find
 
 # True contractions only. A possessive such as "the operator's screen" is
 # correct English and is not a contraction.
@@ -192,7 +230,7 @@ def table_cells(t):
     return out
 
 
-def cell_findings(cells, safe=(), avoid=None):
+def cell_findings(cells, safe, avoid, find_avoid):
     """Apply the word rules to table cells. One entry per rule break."""
     found = []
     for c in cells:
@@ -202,7 +240,7 @@ def cell_findings(cells, safe=(), avoid=None):
                                ("phrasal verb", PHRASAL)):
             for hit in count_ci(c, phrases, safe)[1]:
                 found.append({"rule": label, "term": hit, "cell": c[:CELL_PREVIEW_CHARS]})
-        for hit in count_ci(c, list(avoid or {}))[1]:
+        for hit in find_avoid(c):
             found.append({"rule": "domain avoid word", "term": hit,
                           "use_instead": avoid[hit], "cell": c[:CELL_PREVIEW_CHARS]})
         for label, pattern in (("passive voice", rf"\b{BE}\s+(?:\w+ed|{PP_IRREG})\b"),
@@ -254,7 +292,7 @@ def count_ci(text, phrases, safe=()):
     n = 0; hits = []
     low = text.lower()
     for word in sorted(safe, key=len, reverse=True):
-        low = re.sub(r"(?<![a-z])" + re.escape(word) + r"(?:s|es)?(?![a-z])", " ", low)
+        low = re.sub(term_pattern(word), " ", low)
     for ph in phrases:
         for m in re.finditer(r"(?<![a-z])" + re.escape(ph) + r"(?![a-z])", low):
             n += 1; hits.append(ph)
@@ -290,6 +328,7 @@ def count_long_paragraphs(body):
 
 def lint(text, show=0, check_tables=True, domain=((), {})):
     safe, avoid = domain
+    find_avoid = avoid_finder(avoid, safe)
     body = clean(text)
     cells = table_cells(strip_code(strip_frontmatter(text))) if check_tables else []
     sents = sentences(body)
@@ -310,9 +349,10 @@ def lint(text, show=0, check_tables=True, domain=((), {})):
     v["this_without_noun"] = len(re.findall(BARE_THIS, body, re.I))
     v["marketing_adjective"], mh = count_ci(body, MARKETING, safe)
     v["modal_hedge"], _ = count_ci(body, MODAL_HEDGE, safe)
-    v["domain_avoid"], dh = count_ci(body, list(avoid))
+    dh = find_avoid(body)
+    v["domain_avoid"] = len(dh)
     v["long_paragraph(>6s)"] = count_long_paragraphs(body)
-    cf = cell_findings(cells, safe, avoid)
+    cf = cell_findings(cells, safe, avoid, find_avoid)
     v["table_cell_word_rule"] = len(cf)
     em = body.count("—") + body.count("–")
     total = sum(v.values())

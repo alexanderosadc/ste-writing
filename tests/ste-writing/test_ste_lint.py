@@ -153,6 +153,70 @@ class SteLintTest(unittest.TestCase):
             self.assertEqual(run("--glossary", str(g), stdin="The user opens the report.").returncode, 0)
             self.assertEqual(run("--glossary", str(g) + ".missing", stdin="x").returncode, 2)
 
+    def lint_with(self, text, *glossaries, names=()):
+        """Lint the text with glossaries. A glossary maps a word to its replacement, or to None if approved."""
+        with tempfile.TemporaryDirectory() as d:
+            paths = []
+            for i, words in enumerate(glossaries):
+                path = Path(d) / f"{i}.md"
+                path.write_text("".join(f"| {w} | avoid | | {use} |\n" if use else f"| {w} | TN | A term | — |\n"
+                                        for w, use in words.items()), encoding="utf-8")
+                paths.append(str(path))
+            return ste_lint.lint(text, show=9, domain=ste_lint.load_domain(list(names), paths))
+
+    def assert_hits(self, count, text, *glossaries, names=()):
+        """The same words give the same number of glossary hits in a paragraph and in a table cell."""
+        prose = self.lint_with(text, *glossaries, names=names)
+        self.assertEqual(prose["violations"]["domain_avoid"], count, text)
+        cells = self.lint_with(f"| {text} |\n", *glossaries, names=names)["table_cell_findings"]
+        self.assertEqual(sum(f["rule"] == "domain avoid word" for f in cells), count, text)
+
+    def test_last_glossary_wins(self):
+        approve, avoid = {"customer": None}, {"customer": "user"}
+        text = "The customer opens the report."
+        self.assert_hits(0, text, avoid, approve)
+        self.assert_hits(1, text, approve, avoid)
+        # The order on the command line decides.
+        with tempfile.TemporaryDirectory() as d:
+            a, b = Path(d) / "a.md", Path(d) / "b.md"
+            a.write_text("| customer | TN | A buyer | — |\n", encoding="utf-8")
+            b.write_text("| customer | avoid | | user |\n", encoding="utf-8")
+            for first, last, count in ((a, b, 1), (b, a, 0)):
+                p = run("--glossary", str(first), "--glossary", str(last), stdin=text)
+                self.assertEqual(json.loads(p.stdout)["violations"]["domain_avoid"], count)
+
+    def test_last_glossary_gives_the_replacement(self):
+        r = self.lint_with("The customer pays.", {"customer": "user"}, {"customer": "buyer"})
+        self.assertEqual(r["domain_replacements"], {"customer": "buyer"})
+
+    def test_avoid_removes_an_earlier_approval_from_the_word_lists(self):
+        text = "A robust install."
+        approved = self.lint_with(text, {"robust": None})
+        self.assertEqual(approved["violations"]["marketing_adjective"], 0)
+        banned = self.lint_with(text, {"robust": None}, {"robust": "stable"})
+        self.assertEqual(banned["violations"]["marketing_adjective"], 1)
+
+    def test_glossary_wins_over_a_bundled_dictionary(self):
+        text = "The car park has 400 spaces."
+        self.assert_hits(1, text, names=["parking"])
+        self.assert_hits(0, text, {"car park": None}, names=["parking"])
+        # An approved phrase also wins over a bundled "avoid" word inside it.
+        self.assert_hits(0, "The car park pass costs 5 euros.", {"car park pass": None}, names=["parking"])
+        # The bundled dictionary approves "parking facility".
+        self.assert_hits(1, "The parking facility is open.", {"facility": "site"}, names=["parking"])
+
+    def test_avoid_word_matches_its_regular_plural(self):
+        glossary = {"customer": "user", "box": "container", "query": "request"}
+        for one, many in (("customer", "customers"), ("box", "boxes"), ("query", "queries")):
+            self.assert_hits(1, f"The {one} list.", glossary)
+            self.assert_hits(1, f"The {many} list.", glossary)
+        self.assertEqual(self.lint_with("The customers pay.", glossary)["domain_replacements"], {"customer": "user"})
+        self.assert_hits(0, "The customers list.", {"customer": "user"}, {"customer": None})
+        self.assert_hits(0, "The customers list.", {"customers": "users"}, {"customer": None})
+
+    def test_singular_and_plural_rows_count_one_time(self):
+        self.assert_hits(2, "The customer sees the customers.", {"customer": "user", "customers": "users"})
+
     def test_show_with_several_files_prints_one_json_object(self):
         with tempfile.TemporaryDirectory() as d:
             a, b = Path(d) / "a.md", Path(d) / "b.md"
