@@ -1,8 +1,16 @@
 {
   "name": "ste-writing",
-  "version": "0.1.0",
-  "description": "Writes and rewrites prose in ASD-STE100 Simplified Technical English, with a checker that scores rule breaks per 100 words.",
-  "author": { "name": "Alex Osadcenco" },
+  "version": "0.2.0",
+  "description": "Writes prose with one word for one meaning, short sentences, and active voice, with a checker that scores rule breaks per 100 words. An open-source pet project inspired by ASD-STE100 Issue 9. Not endorsed by ASD.",
+  "author": {
+    "name": "Alex Osadcenco"
+  },
   "license": "MIT",
-  "keywords": ["ste", "asd-ste100", "simplified-technical-english", "writing", "documentation", "plain-language"]
+  "keywords": [
+    "writing",
+    "documentation",
+    "plain-language",
+    "controlled-english",
+    "linter"
+  ]
 }

@@ -1,6 +1,6 @@
 # Parking dictionary
 
-Read this file when the text is about parking facilities, parking access and
+Use this dictionary for a text about parking facilities, parking access and
 revenue control, or parking payment. STE lets an industry
 approve its own technical nouns (TN) and technical verbs (TV). This file is
 that list for the parking industry. It contains only general industry terms.
@@ -11,6 +11,9 @@ that list for the parking industry. It contains only general industry terms.
 
 Every word in this file has one type and one meaning. If the project glossary
 gives a different name for the same thing, use the glossary name.
+
+This file is a project list. It is not the ASD-STE100 dictionary, and ASD has
+not approved it.
 
 The checker loads this file with `--domain parking`. It does not flag a TN or
 a TV, and it reports each "avoid" word with its replacement.

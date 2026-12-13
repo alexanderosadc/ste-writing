@@ -1,5 +1,8 @@
 ste-writing
 Copyright (c) 2026 Alex Osadcenco. MIT License, see LICENSE.
+ASD-STE100 is a trademark of ASD (AeroSpace and Defence Industries Association of Europe).
+ASD and the STEMG do not endorse this project.
+
 
 skills/ste-writing/scripts/ste_lint.py contains portions of ste-lint.py from
 https://github.com/woosal1337/blog (videos/ep01-the-cure-for-ai-slop).

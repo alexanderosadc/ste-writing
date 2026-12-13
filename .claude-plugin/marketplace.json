@@ -1,12 +1,14 @@
 {
   "name": "ste-agent",
-  "owner": { "name": "Alex Osadcenco" },
+  "owner": {
+    "name": "Alex Osadcenco"
+  },
   "plugins": [
     {
       "name": "ste-writing",
       "source": "./",
-      "description": "Writes and rewrites prose in ASD-STE100 Simplified Technical English.",
-      "version": "0.1.0"
+      "description": "Writes prose with one word for one meaning, short sentences, and active voice. An open-source pet project inspired by ASD-STE100 Issue 9.",
+      "version": "0.2.0"
     }
   ]
 }
