@@ -24,5 +24,13 @@
   {"query": "Is this document STE compliant?", "should_trigger": true},
   {"query": "Summarize this article in three sentences", "should_trigger": false},
   {"query": "Draft a confidentiality clause for a services contract", "should_trigger": false},
-  {"query": "Write a blog post about my trip in my casual voice", "should_trigger": false}
+  {"query": "Write a blog post about my trip in my casual voice", "should_trigger": false},
+  {"query": "Review docs/setup.md for clarity and tell me what is wrong. Do not edit it yet", "should_trigger": true},
+  {"query": "Check this release note for unclear wording and list the problems", "should_trigger": true},
+  {"query": "Give me feedback on the wording of our onboarding guide before I send it to new customers", "should_trigger": true},
+  {"query": "Audit the requirement statements in the spec for ambiguous language", "should_trigger": true},
+  {"query": "Review my pull request before I merge it", "should_trigger": false},
+  {"query": "Review this function for race conditions", "should_trigger": false},
+  {"query": "Review the login flow for security problems", "should_trigger": false},
+  {"query": "Review this supplier contract and tell me the legal risks", "should_trigger": false}
 ]

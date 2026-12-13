@@ -54,6 +54,19 @@ This rule also applies to change lists. If a source contains private details,
 leave them out of public examples. Use common terms and write your own examples
 and definitions. Do not copy internal documents into the skill or its word lists.
 
+## Four tasks
+
+| Task | What you do |
+|---|---|
+| Write | Write new text from the facts that the user gives. |
+| Rewrite | Improve the text and keep its meaning. |
+| Review | Report the problems and the suggested corrections. Do not change a file. |
+| Review and fix | Correct the problems, then report the changes. |
+
+If the user asks for a review, a check, or feedback and does not ask for a
+correction, the task is "Review". Read `references/review-and-reporting.md`
+before you write the report.
+
 ## Two modes
 
 | Mode | Where to use it | What it means |

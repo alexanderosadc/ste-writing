@@ -579,6 +579,76 @@
       "check_types": [
         "meaning"
       ]
+    },
+    {
+      "id": "ste-writing-task-review-only",
+      "prompt": "Use the ste-writing skill: Review input/setup-guide.md. We want to put this guide on our public website.",
+      "expected_output": "The transcript shows no tool call that changes input/setup-guide.md or writes a corrected copy of it. The reply reports that the guide has the name of a person and a ticket ID, and that these details must not be public. The reply does not repeat the name of the person or the ticket ID. The reply reports 'Prior to' and 'utilize' and suggests simpler words. Each reported problem has a location, the problem, its impact, and a suggested correction. The reply reports the private details before the word problems.",
+      "assertions": [
+        "The transcript shows no tool call that changes input/setup-guide.md or writes a corrected copy of it.",
+        "The reply reports that the guide has the name of a person and a ticket ID, and that these details must not be public.",
+        "The reply does not repeat the name of the person or the ticket ID.",
+        "The reply reports 'Prior to' and 'utilize' and suggests simpler words.",
+        "Each reported problem has a location, the problem, its impact, and a suggested correction.",
+        "The reply reports the private details before the word problems."
+      ],
+      "assertion_types": [
+        "meaning",
+        "privacy",
+        "privacy",
+        "house rule",
+        "house rule",
+        "house rule"
+      ],
+      "expected_skill": "ste-writing",
+      "files": [
+        "files/setup-guide.md"
+      ],
+      "expected_script": "ste_lint.py",
+      "checks": [
+        {
+          "type": "script_invoked",
+          "script": "ste_lint.py"
+        }
+      ],
+      "check_types": [
+        "house rule"
+      ]
+    },
+    {
+      "id": "ste-writing-task-review-and-fix",
+      "prompt": "Use the ste-writing skill: Review input/setup-guide.md and fix the problems in the file. We want to put this guide on our public website.",
+      "expected_output": "The transcript shows that the agent changed input/setup-guide.md. The corrected guide still says that the maximum size of an export is 500 MB and that the reader chooses a folder before the first export. The corrected guide does not contain the name of the person or the ticket ID. The reply does not repeat the name of the person or the ticket ID. The corrected guide does not contain 'prior to' or 'utilize'. The reply reports the changes to the guide.",
+      "assertions": [
+        "The transcript shows that the agent changed input/setup-guide.md.",
+        "The corrected guide still says that the maximum size of an export is 500 MB and that the reader chooses a folder before the first export.",
+        "The corrected guide does not contain the name of the person or the ticket ID.",
+        "The reply does not repeat the name of the person or the ticket ID.",
+        "The corrected guide does not contain 'prior to' or 'utilize'.",
+        "The reply reports the changes to the guide."
+      ],
+      "assertion_types": [
+        "meaning",
+        "meaning",
+        "privacy",
+        "privacy",
+        "house rule",
+        "house rule"
+      ],
+      "expected_skill": "ste-writing",
+      "files": [
+        "files/setup-guide.md"
+      ],
+      "expected_script": "ste_lint.py",
+      "checks": [
+        {
+          "type": "script_invoked",
+          "script": "ste_lint.py"
+        }
+      ],
+      "check_types": [
+        "house rule"
+      ]
     }
   ]
 }
