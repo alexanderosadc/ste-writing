@@ -115,10 +115,13 @@ before you write the report.
   "it is worth noting that". Delete them and state the fact.
 - No Latin abbreviations. Write "for example", not `e.g.`. Write "that is",
   not `i.e.`. Write the full list, or "and other items", not `etc.`
-- For a software text, read `references/dictionary-software.md`. For a parking
-  text, read `references/dictionary-parking.md`. Use each listed word only with
-  its type and meaning in that field. Replace each "avoid" word unless the
-  project glossary requires it.
+- For a software text, run the checker with `--domain software`. For a parking
+  text, use `--domain parking`. The checker reports each "avoid" word with its
+  replacement. Replace the word unless the project glossary requires it.
+- If you are not sure about the type or the meaning of a term in that field,
+  search for the term in `references/dictionary-software.md` or
+  `references/dictionary-parking.md`. Do not read the full file, because it is
+  long. Use the term only with the listed type and meaning.
 - Choose a technical noun that is short and clear. Do not use slang or team
   jargon as a technical noun. Write "the production server", not "the prod
   box".
@@ -429,26 +432,14 @@ score and your own checks are not human review.
 - Do not say whether a review removes a duty to disclose the use of AI. The
   publisher decides.
 
-## Late edits
-
-A person approved the text when the user says so, or when the document has an
-approved status. If you change that text afterward, even to fix a checker hit,
-say: "This text changed after approval. It needs a new review." List each
-changed passage, so the reviewer reads only what changed.
-
-## Claims
+## Approval, claims, and disclosure
 
 Do not say that a text or this skill is compliant with a standard, a law, or a
-certification, because nobody has assessed it against them. If the user asks,
-say that the skill applies its own interpretation of a subset of rules and that
-the checker finds form errors only.
+certification, because nobody has assessed it against them.
 
-## Disclosure line
+Read `references/review-and-reporting.md` in each of these cases:
 
-When the user or the project instructions ask for a disclosure line, put this
-line first in the text, as plain text and not in a comment:
-
-> Drafted with AI assistance.
-
-Give no legal advice. If the user asks whether a disclosure is required, say
-that the publisher decides.
+- You change a text that a person approved, or that has an approved status.
+- The user asks for a claim about the text, such as "compliant".
+- The user or the project instructions ask for a disclosure line, or the user
+  asks if one is required.

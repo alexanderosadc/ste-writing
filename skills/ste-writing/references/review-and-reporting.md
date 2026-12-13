@@ -63,3 +63,27 @@ Rules for the list:
 - If a person approved the text before you changed it, do not use groups. List
   each change, because the reviewer must check each one.
 - Do not repeat a private detail. Write, for example, "removed a ticket ID".
+
+## Late edits
+
+A person approved the text when the user says so, or when the document has an
+approved status. If you change that text afterward, even to fix a checker hit,
+say: "This text changed after approval. It needs a new review." List each
+changed passage, so the reviewer reads only what changed.
+
+## Claims
+
+If the user asks for a claim that the text is compliant, do not write it. Say
+that the skill applies its own interpretation of a subset of rules and that the
+checker finds form errors only. Nobody has assessed the text against a standard,
+a law, or a certification.
+
+## Disclosure line
+
+When the user or the project instructions ask for a disclosure line, put this
+line first in the text, as plain text and not in a comment:
+
+> Drafted with AI assistance.
+
+Give no legal advice. If the user asks whether a disclosure is required, say
+that the publisher decides.
