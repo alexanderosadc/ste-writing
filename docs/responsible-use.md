@@ -24,8 +24,8 @@ disclose the use of AI. Read the Commission guidelines and ask your legal advise
   your model receives the text. Read the terms of that provider first.
 - Do not give the AI system confidential text, personal data, or secrets, unless
   your organization allows it for that provider.
-- The word lists in `references/` are project lists. They hold no confidential
-  data.
+- Keep private names, links, paths, ticket IDs, and work steps out of shared
+  word lists and examples. Write your own definitions for common terms.
 - Do not paste the ASD-STE100 dictionary into the skill. It is copyrighted.
 
 ## Model validation
@@ -47,7 +47,7 @@ Use all four checks. Each check finds different errors.
 | Check | Who does it | What it finds |
 |---|---|---|
 | Checker score | `ste_lint.py` | Form errors that a machine can count. It is a heuristic. |
-| Hand check in `SKILL.md` | The agent | Hedges, added facts, noun clusters, dropped words |
+| Hand check in `SKILL.md` | The agent | B1 reading level, unexplained terms, changes in meaning, and private details in public text |
 | Change list | The agent | Each change with its rule name. Only "checker" rules are verified. |
 | Human review | A person | Wrong meaning, wrong facts, text that fits the reader |
 

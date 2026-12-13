@@ -1,7 +1,7 @@
 # ste-writing
 
-`ste-writing` is an agent skill. It makes an agent write prose with one word for
-one meaning, short sentences, and active voice. It also includes `ste_lint.py`,
+`ste-writing` helps an agent write in B1 English. It uses common words, short
+sentences, and active voice. It also includes `ste_lint.py`,
 a checker that counts rule breaks per 100 words.
 
 This is an open-source pet project. It is inspired by ASD-STE100 Issue 9
@@ -15,10 +15,13 @@ system prompt).
 
 ## What the skill does
 
-The agent writes and rewrites prose with these rules. Strict mode applies all of
-them. It is for requirements, procedures, error messages, and tool descriptions.
-Flavored mode is lighter. It is for overviews and reports. It applies the
-sentence, voice, and punctuation rules and allows the full vocabulary.
+Both modes and short replies aim for CEFR level B1. The agent keeps the
+technical terms you need and explains unfamiliar terms on first use.
+The checker cannot measure the CEFR level of a text.
+
+Strict mode applies all the rules to requirements, procedures, error messages,
+and tool descriptions. Flavored mode lets the agent vary common words in
+overviews and reports. It keeps the same technical names and sentence limits.
 
 The last column shows who checks the rule. A name in code is a count that
 `ste_lint.py` reports. "Agent" means that the agent applies the rule and nothing
@@ -26,6 +29,7 @@ verifies it.
 
 | Area | Rule | Checked by |
 |---|---|---|
+| Reading level | Aim for B1. Use simple grammar and one main idea per sentence. | Agent |
 | Words | Use the short common word (`use`, not `utilize`) | `banned_word` |
 | Words | No marketing adjective | `marketing_adjective` |
 | Words | No hedge opener, for example "it is important to note" | `modal_hedge` |
@@ -52,7 +56,7 @@ verifies it.
 | Safety | Put a WARNING (injury or death) or a CAUTION (damage) before the risky step | Agent |
 | Meaning | Keep each hedge, each condition, and each number. Add no fact. | Agent |
 
-The skill follows these 25 rules of its own. It does not apply the approved-word
+The skill follows its own rules. It does not apply the approved-word
 list of the standard, and it covers only part of the standard's other rules. The
 optional `--domain` word lists are project lists.
 
@@ -105,7 +109,9 @@ python3 skills/ste-writing/scripts/ste_lint.py --show 10 docs/guide.md
 ```
 
 Add `--domain software` or `--domain parking` to load a dictionary from
-`references/`. Add `--glossary FILE` to flag the words that your own glossary
+`references/`. Use `--domain software,parking` to load both. The software list
+covers topics such as messages, databases, access, and tests.
+Add `--glossary FILE` to flag the words that your own glossary
 marks "avoid". A score from 0.0 to 1.0 per 100 words is a low rule-break rate. A
 score above 2.5 means that you must rewrite the prose. The checker is a
 heuristic: a low score does not mean that the text is correct. `SKILL.md` gives all the

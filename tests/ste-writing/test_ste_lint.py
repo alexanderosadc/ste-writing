@@ -65,10 +65,42 @@ class SteLintTest(unittest.TestCase):
     def test_dictionaries_load_with_one_type_per_word(self):
         for name in ("software", "parking"):
             safe, avoid = ste_lint.load_domain([name])
+            # Count source rows too. A duplicate avoid key disappears in a dict.
+            path = Path(ste_lint.REF_DIR) / f"dictionary-{name}.md"
+            rows = [line for line in path.read_text(encoding="utf-8").splitlines()
+                    if line.lstrip().startswith("|")][2:]
+            self.assertEqual(len(rows), len(safe) + len(avoid), name)
             self.assertGreater(len(safe), 30)
             self.assertGreater(len(avoid), 10)
             self.assertEqual(len(safe), len(set(safe)), name)
             self.assertFalse(set(safe) & set(avoid), name)
+
+    def test_software_terms_and_replacements(self):
+        software = ste_lint.load_domain(["software"])
+        terms = {"microservice", "dead letter queue", "foreign key", "health check",
+                 "audit log", "unit test", "environment variable", "synchronize"}
+        self.assertTrue(terms.issubset(software[0]))
+        text = "The async request runs a DB query after the DB migration."
+        self.assertEqual(v(text)["domain_avoid"], 0)
+        result = ste_lint.lint(text, domain=software)
+        self.assertEqual(result["domain_replacements"], {
+            "async request": "asynchronous request",
+            "db query": "database query",
+            "db migration": "database migration",
+        })
+        clean = "The asynchronous request runs a database query after the database migration."
+        self.assertEqual(ste_lint.lint(clean, domain=software)["total"], 0)
+
+    def test_combined_domains_keep_both_sets_of_rules(self):
+        text = "The DB query lists each car park."
+        result = run("--domain", "software,parking", "--show", "5", stdin=text)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["domain_replacements"],
+                         {"db query": "database query", "car park": "parking facility"})
+        domain = ste_lint.load_domain(["software", "parking"])
+        self.assertFalse(set(domain[0]) & set(domain[1]))
+        clean = "The audit log shows who changed the fee for each parking facility."
+        self.assertEqual(ste_lint.lint(clean, domain=domain)["total"], 0)
 
     def test_unknown_domain_exits_2(self):
         self.assertEqual(run("--domain", "nope", stdin="x").returncode, 2)
