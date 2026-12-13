@@ -77,7 +77,7 @@ and definitions. Do not copy internal documents into the skill or its word lists
 | due to the fact that | because |
 | a variety of, numerous, a plethora of | many, or the exact number |
 | comprehensive | full, or say what it covers |
-| aforementioned | this, or repeat the name |
+| aforementioned | this (with a noun), or repeat the name |
 
 - Give each word one meaning. "Fall" means to move down. It does not mean to
   decrease. "Clear" means to remove. It does not mean easy to understand.
@@ -119,9 +119,12 @@ and definitions. Do not copy internal documents into the skill or its word lists
 - Use only these verb forms: infinitive, imperative, simple present, simple
   past, and simple future. You can also use the past participle as an
   adjective ("the installed package").
-- Do not use the present perfect or the past perfect, with no exception. Write
-  "the job completed", not "the job has completed". Write "it is possible that
-  the request failed", not "the request may have failed".
+- Do not use the present perfect or the past perfect. Write "the job
+  completed", not "the job has completed". Write "it is possible that the
+  request failed", not "the request may have failed". If the simple past changes
+  the meaning, change the sentence structure. Write "the team started to use
+  this server in 2019 and still uses it", not "the team has used this server
+  since 2019".
 - Active voice with a named actor. Write "the operator stops the service".
   Do not write "the service is stopped".
 - Passive voice is allowed only in descriptive text when the actor is unknown.
@@ -130,12 +133,12 @@ and definitions. Do not copy internal documents into the skill or its word lists
 - Use a verb for an action. Write "analyze the log". Do not write "perform an
   analysis of the log". Do not write "provide support for". Write "support".
 - No stacked auxiliaries. Do not write "it may be possible to help improve".
-  Write "this improves X".
+  Write "it is possible that the change helps to improve X".
 - Use an `-ing` word only as part of a technical noun ("the logging level").
   Write "the system checks", not "the system is checking". Write "before you
   start the server", not "before starting the server".
 - No phrasal verbs: spin up, reach out, dive into, kick off, roll out,
-  ramp up, circle back, drill down. Use start, contact, examine, begin the
+  ramp up, circle back, drill down. Use start, contact, examine, start the
   rollout, increase, return to, examine in detail.
 
 ### Sentences
@@ -153,7 +156,7 @@ and definitions. Do not copy internal documents into the skill or its word lists
 - Use connecting words, such as "then", "but", "because", and "for this
   reason", to link short sentences about one topic.
 - Keep "that" after a verb such as "make sure", "show", and "recommend". Write
-  "make sure that the valve is closed".
+  "make sure that the valve is open".
 - Use gender-neutral words for people. Write "the operator", not "he".
 - If a word swap does not make the sentence clear, change the sentence
   structure.
@@ -184,8 +187,19 @@ deletes the old tables. You cannot recover them."
 
 ### Keep the meaning
 
-A short rewrite that changes the claim is a wrong rewrite.
+A short rewrite that changes the claim is a wrong rewrite. Meaning has priority
+over every style rule and over the checker score. If a style rule changes the
+meaning, change the sentence structure. If that does not help, break the style
+rule.
 
+- Keep the type of each statement. "Must" gives an obligation, "should" gives a
+  recommendation, and "may" gives permission. "Can" shows an ability, and "must
+  not" gives a prohibition. An imperative gives an obligation, so do not use it
+  for a recommendation.
+- Keep each limit exact. "3 or more" is not "more than 3".
+- Use "may" only for permission. For doubt, write "it is possible that". For a
+  prohibition, write "must not", not "may not". If the source does not show
+  which meaning of "may" is correct, keep "may" and ask the user.
 - Keep the strength of every hedge. "The request may have failed" becomes "It
   is possible that the request failed". It does not become "the request
   failed", because the author did not know that.
@@ -281,7 +295,7 @@ Before: Contact the release manager if the build fails.
 After:  If the build fails, contact the release manager.
 
 Before: Users may experience delays when the application processes more than 100 files.
-After:  If the app processes more than 100 files, users may need to wait longer.
+After:  If the app processes more than 100 files, it is possible that users need to wait longer.
 ```
 
 ## Before you deliver text
@@ -292,7 +306,8 @@ After:  If the app processes more than 100 files, users may need to wait longer.
    - Words or grammar that a B1 reader may find hard. Split complex sentences
      and explain any new technical term in words the reader knows.
    - Private details in public text, examples, or the change list.
-   - A hedge made stronger, or a fact added. Restore the source meaning.
+   - A hedge, an obligation, or a limit that changed, or a fact added. Restore
+     the source meaning.
    - A word used as two parts of speech, or a noun cluster of more than three
      nouns.
    - A dropped article or subject, or "this" without a noun.

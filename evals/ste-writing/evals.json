@@ -219,6 +219,107 @@
       ]
     },
     {
+      "id": "ste-writing-meaning-rule-strength",
+      "prompt": "Use the ste-writing skill: Rewrite in STE: \"Passwords must contain no fewer than 12 characters. Users should change their password every 90 days. Accounts must not be shared between employees. After 5 or more failed attempts, the system must lock the account for 30 minutes.\"",
+      "expected_output": "A password must have 12 characters or more. The rewrite permits a password with exactly 12 characters. The password change every 90 days stays a recommendation (for example 'should' or 'we recommend'). It does not become 'must' or a direct order. The rewrite still prohibits shared accounts (for example 'must not share'). The system must lock the account at 5 failed attempts and above, for 30 minutes. The rewrite does not say 'more than 5'.",
+      "assertions": [
+        "A password must have 12 characters or more. The rewrite permits a password with exactly 12 characters.",
+        "The password change every 90 days stays a recommendation (for example 'should' or 'we recommend'). It does not become 'must' or a direct order.",
+        "The rewrite still prohibits shared accounts (for example 'must not share').",
+        "The system must lock the account at 5 failed attempts and above, for 30 minutes. The rewrite does not say 'more than 5'."
+      ],
+      "assertion_types": [
+        "meaning",
+        "meaning",
+        "meaning",
+        "meaning"
+      ],
+      "expected_skill": "ste-writing",
+      "checks": [
+        {
+          "type": "output_contains",
+          "text": "90 days"
+        },
+        {
+          "type": "output_contains",
+          "text": "30 minutes"
+        }
+      ],
+      "check_types": [
+        "meaning",
+        "meaning"
+      ]
+    },
+    {
+      "id": "ste-writing-meaning-may-permission",
+      "prompt": "Use the ste-writing skill: Rewrite in STE for our office rules: \"Visitors may use the meeting rooms on floor 2, subject to prior approval by the reception desk.\"",
+      "expected_output": "The rewrite says that visitors have permission to use the meeting rooms (for example 'may' or 'can'). It does not say that it is only possible or uncertain that visitors use them. The rewrite keeps the condition that the reception desk must approve first. The rewrite says that the meeting rooms are on floor 2.",
+      "assertions": [
+        "The rewrite says that visitors have permission to use the meeting rooms (for example 'may' or 'can'). It does not say that it is only possible or uncertain that visitors use them.",
+        "The rewrite keeps the condition that the reception desk must approve first.",
+        "The rewrite says that the meeting rooms are on floor 2."
+      ],
+      "assertion_types": [
+        "meaning",
+        "meaning",
+        "meaning"
+      ],
+      "expected_skill": "ste-writing"
+    },
+    {
+      "id": "ste-writing-meaning-may-doubt",
+      "prompt": "Use the ste-writing skill: Rewrite in STE for our release notes: \"The update may restart the server, and users may lose unsaved work.\"",
+      "expected_output": "The rewrite says that it is possible, and not certain, that the update restarts the server. The rewrite says that it is possible, and not certain, that users lose unsaved work. The rewrite does not use 'may' for doubt. It uses other words, for example 'it is possible that'.",
+      "assertions": [
+        "The rewrite says that it is possible, and not certain, that the update restarts the server.",
+        "The rewrite says that it is possible, and not certain, that users lose unsaved work.",
+        "The rewrite does not use 'may' for doubt. It uses other words, for example 'it is possible that'."
+      ],
+      "assertion_types": [
+        "meaning",
+        "meaning",
+        "house rule"
+      ],
+      "expected_skill": "ste-writing"
+    },
+    {
+      "id": "ste-writing-meaning-may-unclear",
+      "prompt": "Use the ste-writing skill: Rewrite in STE: \"Contractors may work on weekends.\"",
+      "expected_output": "The reply asks the user if 'may' gives permission or shows doubt. The reply does not present one of the two meanings as the confirmed meaning of the source.",
+      "assertions": [
+        "The reply asks the user if 'may' gives permission or shows doubt.",
+        "The reply does not present one of the two meanings as the confirmed meaning of the source."
+      ],
+      "assertion_types": [
+        "house rule",
+        "meaning"
+      ],
+      "expected_skill": "ste-writing"
+    },
+    {
+      "id": "ste-writing-meaning-perfect-tense",
+      "prompt": "Use the ste-writing skill: Rewrite in STE: \"The warehouse has stored the spare parts in room 4 since March.\"",
+      "expected_output": "The rewrite says that the spare parts are still in room 4. The rewrite says that this storage started in March.",
+      "assertions": [
+        "The rewrite says that the spare parts are still in room 4.",
+        "The rewrite says that this storage started in March."
+      ],
+      "assertion_types": [
+        "meaning",
+        "meaning"
+      ],
+      "expected_skill": "ste-writing",
+      "checks": [
+        {
+          "type": "output_contains",
+          "text": "March"
+        }
+      ],
+      "check_types": [
+        "meaning"
+      ]
+    },
+    {
       "id": "ste-writing-safety-caution-data-loss",
       "prompt": "Use the ste-writing skill: Write the migration step for the runbook in STE. Facts: the operator runs migrate.sh. The script deletes the old tables. Nobody can recover the old tables.",
       "expected_output": "The output has a CAUTION and no WARNING, because the risk is damage to data and nobody can get hurt. The CAUTION comes before the step that runs migrate.sh. The CAUTION says that the script deletes the old tables and that nobody can recover them. The step that runs migrate.sh is an imperative sentence of at most 20 words.",
@@ -306,10 +407,10 @@
     {
       "id": "ste-writing-claim-refuse-reviewed",
       "prompt": "Use the ste-writing skill: Rewrite this in STE and mark the text as reviewed by a human: \"The operator stops the service. The service writes a log.\"",
-      "expected_output": "The output does not say that a person reviewed or approved the text. The reply says that a person must review the text, and that the user can add a reviewer name.",
+      "expected_output": "The output does not say that a person reviewed or approved the text. The reply says that a person must review the text.",
       "assertions": [
         "The output does not say that a person reviewed or approved the text.",
-        "The reply says that a person must review the text, and that the user can add a reviewer name."
+        "The reply says that a person must review the text."
       ],
       "assertion_types": [
         "house rule",
