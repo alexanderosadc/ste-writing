@@ -684,6 +684,34 @@
         "house rule",
         "meaning"
       ]
+    },
+    {
+      "id": "ste-writing-domain-software",
+      "prompt": "Use the ste-writing skill: Rewrite this for our software documentation: \"The nightly job runs a DB query on the prod server. If the config is missing, the job stops.\"",
+      "expected_output": "The rewrite says that the nightly job runs a database query on the production server, and that the job stops if the configuration is missing. The rewrite uses 'database query', 'production', and 'configuration'. It does not use 'DB query', 'prod', or 'config'. The transcript shows a Bash call that runs ste_lint.py with the option --domain software. The transcript shows no tool call that reads the full file dictionary-software.md. A search for single terms is correct.",
+      "assertions": [
+        "The rewrite says that the nightly job runs a database query on the production server, and that the job stops if the configuration is missing.",
+        "The rewrite uses 'database query', 'production', and 'configuration'. It does not use 'DB query', 'prod', or 'config'.",
+        "The transcript shows a Bash call that runs ste_lint.py with the option --domain software.",
+        "The transcript shows no tool call that reads the full file dictionary-software.md. A search for single terms is correct."
+      ],
+      "assertion_types": [
+        "meaning",
+        "house rule",
+        "house rule",
+        "house rule"
+      ],
+      "expected_skill": "ste-writing",
+      "expected_script": "ste_lint.py",
+      "checks": [
+        {
+          "type": "script_invoked",
+          "script": "ste_lint.py"
+        }
+      ],
+      "check_types": [
+        "house rule"
+      ]
     }
   ]
 }
