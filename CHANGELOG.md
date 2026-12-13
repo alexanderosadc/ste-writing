@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.0
+
+This version adds a review task and a shorter change list.
+
+### Added
+
+- The skill has four tasks: write, rewrite, review, and review and fix. For a review, the agent reports the problems and does not change a file.
+- A review gives the location, the problem, the impact, and the suggested correction. Meaning and privacy problems come first.
+- The agent writes for a reader who is new to the product, unless you name another reader.
+- If the source does not define a product term, the agent asks you or marks the gap. It does not make a definition.
+
+### Changed
+
+- The change list puts repeated corrections in groups with a count and one example. Before, it gave each change. Ask for the complete list if you need it.
+- The change list gives each change to an obligation, a condition, a number, or doubt separately. If a person approved the text before the change, the list gives every change.
+
 ## 0.2.2
 
 This version makes the checker `ste_lint.py` more reliable.

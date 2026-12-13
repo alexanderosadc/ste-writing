@@ -8,7 +8,7 @@
       "name": "ste-writing",
       "source": "./",
       "description": "Writes in B1 English with short sentences and active voice. Explains new technical terms. Includes a local checker. Inspired by ASD-STE100 Issue 9.",
-      "version": "0.2.2"
+      "version": "0.3.0"
     }
   ]
 }
