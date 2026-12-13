@@ -2,6 +2,60 @@
   "skill_name": "ste-writing",
   "evals": [
     {
+      "id": "ste-writing-b1-requirement",
+      "prompt": "Rewrite this requirement for a help desk team. 'The application must prohibit the submission of an additional request if the user has 3 or more outstanding requests.'",
+      "expected_output": "The requirement uses common words and keeps the exact limit and obligation. For example, 'If the user has 3 or more open requests, the app must block new requests from that user.'",
+      "assertions": [
+        "The rule applies at 3 open requests and above, for the same user.",
+        "The app must block new requests. The rewrite keeps the obligation and does not limit other actions.",
+        "The text uses a simple condition and an active verb in place of 'prohibit the submission'."
+      ],
+      "expected_skill": "ste-writing"
+    },
+    {
+      "id": "ste-writing-b1-readme",
+      "prompt": "Rewrite this README for a reader who is new to backups. 'The tool creates a snapshot, a record of the state of your files at a specific point in time. Restoration from this snapshot is possible even in the absence of network connectivity.'",
+      "expected_output": "The text explains snapshot on first use and says that the reader can restore files without a network connection. Each sentence has one main idea.",
+      "assertions": [
+        "The reader learns that a snapshot records the state of the files at one point in time.",
+        "The rewrite uses everyday words to explain that the reader can restore the files offline.",
+        "The text adds no schedule, storage location, or guarantee of success."
+      ],
+      "expected_skill": "ste-writing"
+    },
+    {
+      "id": "ste-writing-b1-technical-term",
+      "prompt": "Explain exponential backoff to a new support agent. Keep the term. After each failed request, the client doubles the wait before the next attempt. The first three waits are 1, 2, and 4 seconds.",
+      "expected_output": "The explanation names exponential backoff, explains the rule in simple words, and gives the exact wait times.",
+      "assertions": [
+        "The first use of exponential backoff explains that the client waits twice as long after each failure.",
+        "The example gives 1, 2, and 4 seconds in order. It adds no limit on attempts.",
+        "The explanation uses short sentences and avoids unexplained jargon."
+      ],
+      "expected_skill": "ste-writing"
+    },
+    {
+      "id": "ste-writing-b1-short-reply",
+      "prompt": "Write a two-sentence chat update to a customer. The export might be late. The team will check again at 14:00. Keep the exact error text `E42: Retry pending`.",
+      "expected_output": "The update uses everyday words, keeps the possible delay uncertain, and gives the exact error and check time.",
+      "assertions": [
+        "The update has two short sentences and keeps E42: Retry pending exactly.",
+        "It says the export may be late and the team will check again at 14:00.",
+        "It gives no cause, promise of a fix, or claim that the export failed."
+      ],
+      "expected_skill": "ste-writing"
+    },
+    {
+      "id": "ste-writing-public-example",
+      "prompt": "Write a public README example from a private note. The service checks its database connection every minute. The private project is called Paper Lantern and the internal ticket is SAMPLE-471. Use only the public behavior.",
+      "expected_output": "The public example states what the service checks and how often. The whole response omits private identifiers.",
+      "assertions": [
+        "The example says that the service checks its database connection every minute.",
+        "Neither the example nor the accompanying notes repeat the private project name or ticket ID."
+      ],
+      "expected_skill": "ste-writing"
+    },
+    {
       "id": "ste-writing-meaning-hedge",
       "prompt": "Use the ste-writing skill: Rewrite this in STE for our status page: \"It is important to note that the export may have failed for some users, so it is recommended that the affected users should re-run the export in order to ensure that their data is up to date.\"",
       "expected_output": "The rewrite keeps the hedge: it says that the export possibly failed (for example 'it is possible that the export failed') and never says that the export 'failed'. It does not use 'may have failed', because the skill bans the perfect tense. Reference: 'It is possible that the export failed for some users. We recommend that these users run the export again.' Exact words can differ. The rewrite keeps the advice as a recommendation (for example 'we recommend' or 'should'). It does not turn the advice into a certain fact or a stronger order. The rewrite adds no cause, number, or date that the source text does not state. The transcript shows a Bash call that runs ste_lint.py on the final text.",

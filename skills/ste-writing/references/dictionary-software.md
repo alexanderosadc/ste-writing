@@ -1,8 +1,9 @@
 # Software engineering dictionary
 
-Use this dictionary for a text about software, infrastructure, or data. STE
-lets a field approve its own technical nouns (TN) and technical
-verbs (TV). This file is that list for software engineering.
+Use this dictionary for text about software, infrastructure, or data. Keep
+the technical terms your readers need. Use the meaning column to explain
+a new term in B1 English. A dash in the last column means that this list
+gives no source for that term.
 
 - **TN**: a technical noun. Use it only as a noun, and only with this meaning.
 - **TV**: a technical verb. Use it only as a verb, and only with this meaning.
@@ -30,14 +31,31 @@ a TV, and it reports each "avoid" word with its replacement.
 | client | TN | A program that sends requests to a server | — | "The client retries the request." | ISO/IEC/IEEE 24765l:2024 |
 | server | TN | A computer or program that answers requests | — | "Start the server again." | ISO/IEC/IEEE 24765:2017 |
 | service | TN | A program that runs all the time and does one job | — | "The payment service stopped." | — |
+| module | TN | A part of a program that does a specific job | — | "The search module finds books by title." | — |
+| microservice | TN | A small service that a team can deploy on its own | — | "The team updated only the search microservice." | — |
+| workflow | TN | A set of steps and rules for a task | — | "The review workflow starts when a writer sends a draft." | — |
+| edge server | TN | A server near the users or devices that it serves | — | "The edge server stores local copies of images." | — |
+| frontend | TN | The part of an app that users see and use | — | "The frontend shows a list of books." | — |
+| backend | TN | The part of an app that runs on a server and handles requests | — | "The backend saves the new address." | — |
 | database | TN | A program that stores data in an organized form | — | "The database contains the orders." | ISO/IEC/IEEE 24765:2017 |
 | schema | TN | The rules that set the structure of the data | — | "Update the schema before you deploy." | — |
 | query | TN | A request to read or change data in a database | — | "The query takes 3 seconds." | — |
 | transaction | TN | A set of database changes that succeed or fail together | — | "The transaction failed, so no data changed." | — |
 | index | TN | A data structure that makes a database search faster | — | "Add an index on the email column." | — |
+| primary key | TN | A field or group of fields that gives each row in a table a unique ID | — | "The books table uses the book ID as its primary key." | — |
+| foreign key | TN | A field or group of fields that links a row to a key in the same or another table | — | "The foreign key links each order to a customer." | — |
+| snapshot | TN | A record of the state of data at one point in time | — | "The server takes a snapshot at noon." | — |
+| synchronization | TN | The process that keeps copies of data up to date with each other | — | "File synchronization starts when the laptop connects to the network." | — |
+| timestamp | TN | A value that gives the date and time of an event | — | "Each record has a timestamp." | — |
 | cache | TN | A fast store that keeps a copy of data for a short time | — | "The cache keeps the result for 60 seconds." | ISO/IEC/IEEE 24765c:2014 |
 | queue | TN | A list of messages that a service reads in order | — | "Put the job in the queue." | ISO/IEC/IEEE 24765:2017 |
 | message | TN | One unit of data that one program sends to another | — | "The worker reads one message at a time." | ISO/IEC/IEEE 31320-2:2012 |
+| message broker | TN | A program that receives messages and sends them to other programs | — | "The message broker sends each request to a worker." | — |
+| dead letter queue | TN | A queue for messages that a system cannot deliver or process | — | "The worker moves the message to the dead letter queue after three failed attempts." | — |
+| payload | TN | The main data that a message carries | — | "The payload contains the order number." | — |
+| publisher | TN | A program that sends messages to a topic or a message broker | — | "The publisher sends a message for each new order." | — |
+| consumer | TN | A program that receives and processes messages | — | "The consumer reads the next message from the queue." | — |
+| correlation ID | TN | A value that links messages about the same task | — | "Use the same correlation ID for the request and the response." | — |
 | event | TN | A change of state in a system that a program can detect or send | — | "The service sends an event when a payment completes." | ISO/IEC TR 7052:2023 |
 | webhook | TN | A request that a system sends to a URL when an event occurs | — | "The webhook sends the payment status." | — |
 | log | TN | A file or stream that a program writes its records to | — | "Write the error to the log." | — |
@@ -63,16 +81,26 @@ a TV, and it reports each "avoid" word with its replacement.
 | rate limit | TN | The maximum number of requests that a client can send in a time period | — | "The rate limit is 100 requests each minute." | — |
 | timeout | TN | The maximum time that a program waits for a response | — | "Set the timeout to 30 seconds." | — |
 | retry | TN | One more attempt after an attempt failed | — | "The client makes 3 retries." | — |
+| heartbeat | TN | A message that a program sends at regular times to show that it still runs | — | "The worker sends a heartbeat every 30 seconds." | — |
+| health check | TN | A check that shows if a service works as expected | — | "The health check failed because the service could not reach the database." | — |
+| fallback | TN | A second option that a system uses when the first option fails | — | "If the network fails, the app uses a local copy as a fallback." | — |
+| exponential backoff | TN | A rule that multiplies the wait time by a fixed number greater than one after each failure | — | "With exponential backoff, the client waits 1 second, then 2 seconds, then 4 seconds." | — |
 | rollback | TN | The return of a system to an earlier release | — | "The team did a rollback to release 2.2." | — |
 | database migration | TN | A change to the schema or data of a database | — | "Run the database migration before the deployment." | — |
 | backup | TN | A copy of data that you can use to restore it | — | "Make a backup before the database migration." | ISO/IEC/IEEE 24765:2017 |
 | access token | TN | A string that a client sends to show that it has access | — | "The access token expires after 1 hour." | — |
+| access control | TN | Rules and checks that decide who can use a resource and what they can do | — | "The app uses access control to limit who can edit a report." | — |
+| audit log | TN | A record of who did what and when | — | "The audit log shows who changed the price." | — |
+| session | TN | A period when a system keeps track of one user's activity | — | "The session ends when the user signs out." | — |
+| session token | TN | A value that lets a server match a request to a session | — | "The browser sends the session token with each request." | — |
 | credential | TN | A secret that a user or program uses to sign in | — | "Store each credential in the vault." | — |
 | secret | TN | A value that only authorized programs or people can read | — | "Do not write a secret in the log." | — |
 | permission | TN | The right to do one action on one resource | — | "The access role gives read permission." | ISO/IEC 10746-2:2009 |
 | role | TN | A function that a project team member does, such as testing or coding | — | "The tester role writes the test cases." | PMBOK Guide |
 | access role | TN | A set of permissions that you give to users | — | "Give the admin access role to the operator." | — |
 | configuration | TN | The settings that control how a program operates | — | "Change the configuration." | ISO/IEC/IEEE 24765:2017 |
+| configuration file | TN | A file that holds settings for a program | — | "The configuration file sets the port number." | — |
+| environment variable | TN | A named value that a program can read from its environment | — | "The app reads the folder name from an environment variable." | — |
 | environment | TN | The conditions and influences around a system that have an effect on it | — | "The system operates in an environment with no network access." | ISO/IEC/IEEE 12207:2026 |
 | test environment | TN | The facilities, hardware, software, and procedures that you need to run a test | — | "Test the change in the test environment." | ISO/IEC/IEEE 29119-2:2021 |
 | production environment | TN | The servers and settings that real users use | — | "Deploy to the production environment on Monday." | — |
@@ -82,6 +110,10 @@ a TV, and it reports each "avoid" word with its replacement.
 | package | TN | A file that contains a library or program for installation | — | "Install the package." | — |
 | test case | TN | One test with its inputs and its expected result | — | "The test case failed." | ISO/IEC/IEEE 29119-2:2021 |
 | test suite | TN | A set of test cases | — | "Run the test suite." | ISO/IEC/IEEE 29119-1:2022 |
+| unit test | TN | A check of one small part of a program on its own | — | "The unit test checks how the function rounds a price." | — |
+| integration test | TN | A check of how two or more parts of a system work together | — | "The integration test checks that the service can read from the database." | — |
+| regression test | TN | A check that a change did not break a feature that worked before | — | "Run the regression test after you change the search module." | — |
+| acceptance criteria | TN | The conditions that a change must meet before the team can accept it | — | "The team checks the export against the acceptance criteria." | — |
 | flaky test | TN | A test case that passes and fails on the same code | — | "Fix the flaky test." | — |
 | edge case | TN | An input or state at the limit of what a program accepts | — | "Add a test case for each edge case." | — |
 | stack trace | TN | The list of functions that were active when an error occurred | — | "The stack trace shows the failed function." | — |
@@ -96,6 +128,9 @@ a TV, and it reports each "avoid" word with its replacement.
 | deploy | TV | To put a release on servers | — | "Deploy release 2.3." | — |
 | install | TV | To put a program or package on a computer so that it can run | — | "Install the package." | — |
 | configure | TV | To set the settings of a program | — | "Configure the timeout." | — |
+| parse | TV | To read text and identify its parts with a set of rules | — | "The app parses the date into a day, a month, and a year." | — |
+| synchronize | TV | To update copies of data so that they match | — | "Synchronize the files on both devices." | — |
+| subscribe | TV | To ask a system to send new messages about a topic | — | "Subscribe to updates about new orders." | — |
 | restart | TV | To make a program continue after a failure, from the data that it recorded at a checkpoint | — | "Restart the job from the last checkpoint." | ISO/IEC/IEEE 24765:2017 |
 | build | TV | To make runnable software from source code | — | "Build the project." | ISO/IEC TR 18018:2010 |
 | merge | TV | To join the changes of one repository branch into another repository branch | — | "Merge the repository branch into main." | ISO/IEC/IEEE 24765:2017 |
@@ -123,6 +158,9 @@ a TV, and it reports each "avoid" word with its replacement.
 | config | avoid | — | configuration | "Change the configuration." | — |
 | env | avoid | — | test environment, or production environment | "Use the test environment." | — |
 | infra | avoid | — | infrastructure | "The infrastructure team owns the cluster." | — |
+| db query | avoid | — | database query | "The database query returns three rows." | — |
+| db migration | avoid | — | database migration | "Run the database migration once." | — |
+| async request | avoid | — | asynchronous request | "The app sends an asynchronous request so you can use the app while it waits." | — |
 | bump the version | avoid | — | increase the version number | "Increase the version number." | — |
 | blast radius | avoid | — | the parts of the system that a change affects | — | — |
 | happy path | avoid | — | the normal flow | — | — |

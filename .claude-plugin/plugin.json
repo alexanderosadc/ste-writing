@@ -1,7 +1,7 @@
 {
   "name": "ste-writing",
   "version": "0.2.0",
-  "description": "Writes prose with one word for one meaning, short sentences, and active voice, with a checker that scores rule breaks per 100 words. An open-source pet project inspired by ASD-STE100 Issue 9. Not endorsed by ASD.",
+  "description": "Writes in B1 English with short sentences and active voice. Keeps technical terms and explains new ones. A local checker counts rule breaks per 100 words. Inspired by ASD-STE100 Issue 9. ASD does not endorse this project.",
   "author": {
     "name": "Alex Osadcenco"
   },

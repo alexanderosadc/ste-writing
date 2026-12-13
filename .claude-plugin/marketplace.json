@@ -7,7 +7,7 @@
     {
       "name": "ste-writing",
       "source": "./",
-      "description": "Writes prose with one word for one meaning, short sentences, and active voice. An open-source pet project inspired by ASD-STE100 Issue 9.",
+      "description": "Writes in B1 English with short sentences and active voice. Explains new technical terms. Includes a local checker. Inspired by ASD-STE100 Issue 9.",
       "version": "0.2.0"
     }
   ]

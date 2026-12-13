@@ -1,6 +1,6 @@
 ---
 name: ste-writing
-description: 'Use when you write, edit, or review prose: a PRD, README, error message, or tool description. Plain or Simplified Technical English. Includes a checker script. Not for code, JSON, or marketing copy.'
+description: 'Write, edit, or review prose in B1 English with Simplified Technical English rules. Use for requirements, READMEs, error messages, and tool descriptions.'
 license: MIT
 allowed-tools: Read, Bash(python3 *ste_lint.py*)
 metadata:
@@ -12,8 +12,14 @@ metadata:
 
 ## Purpose
 
-Write prose with the rules of this skill: one word for one meaning, short
-sentences, and active voice.
+Write for readers at CEFR level B1. Use common words, simple grammar, and
+active voice. Give each sentence one main idea. Use this level in both modes
+and in short replies.
+
+Keep the technical terms that readers need. If a term is new to the reader,
+explain it in simple words the first time you use it. For example, "A service
+sends a message called a heartbeat at regular times to show that it still runs."
+Keep exact names, conditions, numbers, and any doubt in the source.
 
 ## Where the rules apply
 
@@ -31,14 +37,20 @@ Do not apply the rules to:
 - Glossary entries that define a term.
 - Creative or marketing copy, where voice is the point.
 
+## Keep private information out of public text
+
+Keep private company and product names, internal links, repository paths,
+ticket IDs, and private work steps out of public text and shared examples.
+This rule also applies to change lists. If a source contains private details,
+leave them out of public examples. Use common terms and write your own examples
+and definitions. Do not copy internal documents into the skill or its word lists.
+
 ## Two modes
 
 | Mode | Where to use it | What it means |
 |---|---|---|
 | **Strict** | Requirement statements, acceptance criteria, edge cases, procedures, safety instructions, error messages, tool descriptions, operator instructions | Every rule below, both length caps, one instruction per sentence |
-| **Flavored** | Overviews, journeys, research reports, rationale, risk notes, backlog notes, READMEs | Sentence length, active voice, plain verbs, no semicolons, no contractions. Full vocabulary range is allowed |
-
-Flavored text keeps the full vocabulary. It is a lighter style. Do not call it controlled English.
+| **Flavored** | Overviews, journeys, research reports, rationale, risk notes, backlog notes, READMEs | B1 words and grammar, sentence limits, active voice, plain verbs, no semicolons, no contractions. You can vary common words. Keep technical names consistent. |
 
 ## Rules
 
@@ -81,12 +93,10 @@ Flavored text keeps the full vocabulary. It is a lighter style. Do not call it c
   "it is worth noting that". Delete them and state the fact.
 - No Latin abbreviations. Write "for example", not `e.g.`. Write "that is",
   not `i.e.`. Write the full list, or "and other items", not `etc.`
-- Keep domain nouns. Words such as rate limit, rollback, load balancer,
-  idempotency key, and grace period are correct technical nouns. These rules keep
-  technical nouns. It removes vague verbs and decoration.
 - For a software text, read `references/dictionary-software.md`. For a parking
   text, read `references/dictionary-parking.md`. Use each listed word only with
-  its type and meaning, and replace each "avoid" word.
+  its type and meaning in that field. Replace each "avoid" word unless the
+  project glossary requires it.
 - Choose a technical noun that is short and clear. Do not use slang or team
   jargon as a technical noun. Write "the production server", not "the prod
   box".
@@ -269,6 +279,9 @@ After:  Clear the cache before the deployment.
 
 Before: Contact the release manager if the build fails.
 After:  If the build fails, contact the release manager.
+
+Before: Users may experience delays when the application processes more than 100 files.
+After:  If the app processes more than 100 files, users may need to wait longer.
 ```
 
 ## Before you deliver text
@@ -276,6 +289,9 @@ After:  If the build fails, contact the release manager.
 1. Run the checker. Fix each hit that is a real break. A hit on a correct
    sentence can stay.
 2. Check by hand what the checker cannot see:
+   - Words or grammar that a B1 reader may find hard. Split complex sentences
+     and explain any new technical term in words the reader knows.
+   - Private details in public text, examples, or the change list.
    - A hedge made stronger, or a fact added. Restore the source meaning.
    - A word used as two parts of speech, or a noun cluster of more than three
      nouns.
@@ -312,6 +328,9 @@ word checks.
 python3 "<skill folder>/scripts/ste_lint.py" path/to/doc.md
 ```
 
+For software text, add `--domain software`. For parking text, add
+`--domain parking`. For both fields, use `--domain software,parking`.
+
 For all options, read `references/checker-usage.md`. The options are `--show`,
 `--rank`, `--skip-tables`, `--domain`, `--glossary`, `--max-per100w`, and input
 from stdin.
@@ -333,8 +352,8 @@ For a checker error or an unexpected score, read `references/troubleshooting.md`
 
 ## Limitations
 
-- The checker finds form errors only. It cannot see a changed hedge, a lost
-  condition, or a fact that the author did not write.
+- The checker finds form errors only. It cannot measure a CEFR level or tell
+  if a rewrite changed the meaning. Mark B1 changes as "agent" in the change list.
 - The skill interprets a subset of the ASD-STE100 rules in its own way.
   It does not check text against the full standard.
 - The word lists cover English only.
