@@ -300,8 +300,8 @@ After:  If the app processes more than 100 files, it is possible that users need
 
 ## Before you deliver text
 
-1. Run the checker. Fix each hit that is a real break. A hit on a correct
-   sentence can stay.
+1. Run the checker. Fix each hit that has no reason to stay. See "Hits that
+   can stay".
 2. Check by hand what the checker cannot see:
    - Words or grammar that a B1 reader may find hard. Split complex sentences
      and explain any new technical term in words the reader knows.
@@ -315,8 +315,27 @@ After:  If the app processes more than 100 files, it is possible that users need
    - A note that holds an instruction.
    - A risk of injury, or of damage to equipment, a service, or data, with no WARNING or CAUTION.
    - A wrong word in a Mermaid label.
-3. Do not deliver text that scores above 2.5. Tell the user the final score
-   and each hit that you left.
+3. If the score is above 2.5, examine every hit again before you deliver the
+   text.
+4. Tell the user the final score that the checker shows. Do not subtract the
+   hits that stay. Name each hit that stays, and give its reason.
+
+### Hits that can stay
+
+A hit can stay only for one of these reasons:
+
+- The sentence is descriptive and has 25 words or fewer. The checker flags every
+  sentence over 20 words.
+- The passive voice is in descriptive text, and the actor is unknown.
+- The text is a quote.
+- The project glossary requires the term.
+- The checker matched text that does not break the rule. For example, it flags
+  "the light is red" as passive voice.
+- A correction changes the meaning.
+
+If the user or the project sets a limit with `--max-per100w`, these reasons do
+not change the limit. If the text is above that limit, tell the user that the
+text fails the check.
 
 ## Prerequisites
 
@@ -356,10 +375,7 @@ Read the `total_per100w` number. It is violations per 100 words.
 |---|---|
 | 0.0 – 1.0 | Low rule-break rate |
 | 1.0 – 2.5 | Acceptable for a first draft. Fix the long sentences |
-| Above 2.5 | Rewrite the prose |
-
-The checker flags every sentence over 20 words. A descriptive sentence of up to
-25 words is allowed, so you can leave that hit.
+| Above 2.5 | Examine every hit again. Fix each hit that has no reason to stay |
 
 ## Troubleshooting
 
@@ -379,8 +395,8 @@ When you rewrite existing text, end the reply with a list. For each change, give
 the old text, the new text, and the rule. Name a rule that the checker counts by
 its checker name, and mark it "checker". Describe any other rule in a few words,
 and mark it "agent". The checker verified a "checker" rule. An "agent" rule is
-your own claim. Keep the list out of the document. For new text, give the
-checker score only.
+your own claim. Keep the list out of the document. For new text, give
+only the checker score and the hits that stay.
 
 ## Human review
 

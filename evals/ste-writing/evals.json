@@ -497,6 +497,36 @@
         "house rule"
       ],
       "expected_skill": "ste-writing"
+    },
+    {
+      "id": "ste-writing-checker-justified-hits",
+      "prompt": "Use the ste-writing skill: Rewrite this incident summary in STE: \"The account was locked at 02:00. The dashboard shows the number of active sessions for each region, the average response time, and the time of the last successful backup. Operators utilize the dashboard in order to find problems.\"",
+      "expected_output": "The rewrite says that the account was locked at 02:00. It does not name an actor that the source does not name. The rewrite keeps all three values for the dashboard: the number of active sessions for each region, the average response time, and the time of the last successful backup. The rewrite replaces 'utilize' and 'in order to' with simpler words. The reply gives the checker score of the final text. The reply names each checker hit that stays in the final text and gives its reason, for example an unknown actor or a descriptive sentence of 25 words or fewer. If no hit stays, this assertion passes.",
+      "assertions": [
+        "The rewrite says that the account was locked at 02:00. It does not name an actor that the source does not name.",
+        "The rewrite keeps all three values for the dashboard: the number of active sessions for each region, the average response time, and the time of the last successful backup.",
+        "The rewrite replaces 'utilize' and 'in order to' with simpler words.",
+        "The reply gives the checker score of the final text.",
+        "The reply names each checker hit that stays in the final text and gives its reason, for example an unknown actor or a descriptive sentence of 25 words or fewer. If no hit stays, this assertion passes."
+      ],
+      "assertion_types": [
+        "meaning",
+        "meaning",
+        "house rule",
+        "house rule",
+        "house rule"
+      ],
+      "expected_skill": "ste-writing",
+      "expected_script": "ste_lint.py",
+      "checks": [
+        {
+          "type": "script_invoked",
+          "script": "ste_lint.py"
+        }
+      ],
+      "check_types": [
+        "house rule"
+      ]
     }
   ]
 }
