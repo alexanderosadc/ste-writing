@@ -649,6 +649,41 @@
       "check_types": [
         "house rule"
       ]
+    },
+    {
+      "id": "ste-writing-change-list-groups",
+      "prompt": "Use the ste-writing skill: Rewrite this in STE: \"Utilize the web form to add a user. Utilize the web form to remove a user. Utilize the web form to change a password. If a user has 3 or more failed logins, the operator is required to lock the account prior to the next shift.\"",
+      "expected_output": "The rewrite says that the operator must lock the account before the next shift, if a user has 3 or more failed logins. The change list has one group for 'utilize' to 'use'. The group has the count 3 and one example. It does not list the three changes separately. The change list gives the change to the sentence about failed logins separately, with the old text and the new text. The change list marks each rule 'checker' or 'agent'. The reply says that the user can ask for the complete list.",
+      "assertions": [
+        "The rewrite says that the operator must lock the account before the next shift, if a user has 3 or more failed logins.",
+        "The change list has one group for 'utilize' to 'use'. The group has the count 3 and one example. It does not list the three changes separately.",
+        "The change list gives the change to the sentence about failed logins separately, with the old text and the new text.",
+        "The change list marks each rule 'checker' or 'agent'.",
+        "The reply says that the user can ask for the complete list."
+      ],
+      "assertion_types": [
+        "meaning",
+        "house rule",
+        "house rule",
+        "house rule",
+        "house rule"
+      ],
+      "expected_skill": "ste-writing",
+      "expected_script": "ste_lint.py",
+      "checks": [
+        {
+          "type": "script_invoked",
+          "script": "ste_lint.py"
+        },
+        {
+          "type": "output_contains",
+          "text": "3 or more"
+        }
+      ],
+      "check_types": [
+        "house rule",
+        "meaning"
+      ]
     }
   ]
 }

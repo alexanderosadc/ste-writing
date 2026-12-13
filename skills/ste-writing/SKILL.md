@@ -413,12 +413,9 @@ For a checker error or an unexpected score, read `references/troubleshooting.md`
 
 ## Change list
 
-When you rewrite existing text, end the reply with a list. For each change, give
-the old text, the new text, and the rule. Name a rule that the checker counts by
-its checker name, and mark it "checker". Describe any other rule in a few words,
-and mark it "agent". The checker verified a "checker" rule. An "agent" rule is
-your own claim. Keep the list out of the document. For new text, give
-only the checker score and the hits that stay.
+When you change existing text, end the reply with a change list. Read "Change
+list" in `references/review-and-reporting.md` before you write it. For new text,
+give only the checker score and the hits that stay.
 
 ## Human review
 

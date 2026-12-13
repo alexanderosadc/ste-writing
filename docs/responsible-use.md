@@ -48,7 +48,7 @@ Use all four checks. Each check finds different errors.
 |---|---|---|
 | Checker score | `ste_lint.py` | Form errors that a machine can count. It is a heuristic. |
 | Hand check in `SKILL.md` | The agent | B1 reading level, unexplained terms, changes in meaning, and private details in public text |
-| Change list | The agent | Each change with its rule name. Only "checker" rules are verified. |
+| Change list | The agent | Each change to an obligation, a condition, a number, or doubt, and groups of other repeated changes. Only "checker" rules are verified. Ask for the complete list if you must check each change. |
 | Human review | A person | Wrong meaning, wrong facts, text that fits the reader |
 
 The first three checks do not replace the fourth. A person stays accountable for

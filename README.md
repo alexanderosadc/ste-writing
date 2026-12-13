@@ -68,9 +68,13 @@ After:  It is possible that the session ended.
 ```
 
 The agent runs `ste_lint.py` on the result and fixes the hits. A hit can stay
-only for a reason from a closed list, and the agent tells you the reason. When it
-rewrites existing text, it lists each change with its rule and says who checked
-it. The checker finds form errors only, so a person must read the result.
+only for a reason from a closed list, and the agent tells you the reason.
+
+When the agent changes existing text, it gives a change list. The list has each
+change to an obligation, a condition, a number, or doubt. Other repeated changes
+are in groups with a count and an example. You can ask for the complete list. The
+list says if the checker or the agent checked each rule. The checker finds form
+errors only, so a person must read the result.
 
 ## Install
 
@@ -124,7 +128,7 @@ options.
 | Path | Contents |
 |---|---|
 | `skills/ste-writing/` | The skill: `SKILL.md` and `scripts/ste_lint.py` |
-| `skills/ste-writing/references/` | The software and parking word lists |
+| `skills/ste-writing/references/` | The software and parking word lists, the format of reviews and change lists, and help for the checker |
 | `docs/` | `responsible-use.md`: data handling, validation, quality assurance, and risks |
 | `.claude-plugin/` | The Claude Code plugin and marketplace manifests |
 | `tests/ste-writing/` | Tests for the checker |
