@@ -67,7 +67,8 @@ Before: It is important to note that the session may have been terminated.
 After:  It is possible that the session ended.
 ```
 
-The agent runs `ste_lint.py` on the result and fixes the real hits. When it
+The agent runs `ste_lint.py` on the result and fixes the hits. A hit can stay
+only for a reason from a closed list, and the agent tells you the reason. When it
 rewrites existing text, it lists each change with its rule and says who checked
 it. The checker finds form errors only, so a person must read the result.
 
@@ -113,7 +114,8 @@ Add `--domain software` or `--domain parking` to load a dictionary from
 covers topics such as messages, databases, access, and tests.
 Add `--glossary FILE` to flag the words that your own glossary
 marks "avoid". A score from 0.0 to 1.0 per 100 words is a low rule-break rate. A
-score above 2.5 means that you must rewrite the prose. The checker is a
+score above 2.5 means that you must examine every hit again. Fix each hit that has
+no reason to stay. "Hits that can stay" in `SKILL.md` lists the reasons. The checker is a
 heuristic: a low score does not mean that the text is correct. `SKILL.md` gives all the
 options.
 
