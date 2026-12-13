@@ -13,9 +13,8 @@ Changes from the original:
   - Skips HTML comments.
   - Markdown table rows are removed from the sentence and paragraph checks,
     because a cell is a fragment, not a sentence. Cell text is then checked
-    separately against the WORD rules only (banned words, marketing
-    adjectives, hedge openers, phrasal verbs, passive voice, -ing main verbs,
-    nominalizations, contractions). Use --skip-tables to turn this off.
+    separately against the same WORD rules as prose. Use --skip-tables to turn
+    this off.
   - Adds --show, --rank, --skip-tables and --max-per100w.
   - Adds present perfect and Latin abbreviation checks. Text in parentheses
     counts as one word for the sentence-length rule.
@@ -23,13 +22,15 @@ Changes from the original:
   - Adds checks for British spelling and "this" with no noun.
   - Adds --glossary, which loads a project glossary in the same table format.
     The last glossary wins over the dictionaries and the earlier glossaries.
+  - Reports the line and the column of each rule break with --show. A wrapped
+    line does not change the result, and no passage counts two times.
   - The em dash is reported but is NOT counted as a violation. STE does not
     ban it, and documents use it as a definition marker.
 
 Usage:
     python3 ste_lint.py FILE [FILE ...]        # one summary line per file
-    python3 ste_lint.py --show 10 FILE         # JSON detail, worst sentences,
-                                               # offending table cells
+    python3 ste_lint.py --show 10 FILE         # JSON detail: the first 10 findings with
+                                               # their positions, and the worst sentences
     python3 ste_lint.py --rank "docs/**/*.md"  # worst files first
     python3 ste_lint.py --skip-tables FILE     # prose only, ignore table cells
     python3 ste_lint.py --max-per100w 2.0 FILE # exit 1 when above the limit
@@ -47,12 +48,18 @@ MARKETING = ["seamless","seamlessly","robust","powerful","cutting-edge","effortl
     "world-class","next-generation","revolutionary","blazing","lightning-fast","elegant","delightful",
     "turnkey","best-in-class","state-of-the-art","game-changing","first-class","battle-tested",
     "enterprise-grade","supercharge","unlock","unleash","empower","empowers"]
-BANNED = ["begin","begins","commence","commences","initiate","initiates","originate",
-    "utilize","utilizes","utilizing","leverage","leverages","leveraging","facilitate","facilitates",
-    "ensure","ensures","ensuring","prior to","subsequent to","obtain","obtains","acquire","acquires",
-    "demonstrate","demonstrates","regarding","concerning","additionally","furthermore","moreover","comprehensive","comprehensively",
-    "utilization","aforementioned","henceforth","therein","whilst","amongst","numerous","myriad","plethora",
-    "in order to","a variety of","in the event that","due to the fact that","it is important to note"]
+# The replacement agrees with the word table in SKILL.md. None: no single replacement fits.
+BANNED = {"begin": "start", "begins": "starts", "commence": "start", "commences": "starts",
+    "initiate": "start", "initiates": "starts", "originate": None,
+    "utilize": "use", "utilizes": "uses", "utilizing": "using",
+    "leverage": "use", "leverages": "uses", "leveraging": "using", "facilitate": "help", "facilitates": "helps",
+    "ensure": "make sure", "ensures": "makes sure", "ensuring": "making sure", "prior to": "before",
+    "subsequent to": "after", "obtain": "get", "obtains": "gets", "acquire": "get", "acquires": "gets",
+    "demonstrate": "show", "demonstrates": "shows", "regarding": "about", "concerning": "about",
+    "additionally": "also", "furthermore": "also", "moreover": "also", "comprehensive": "full",
+    "comprehensively": None, "utilization": None, "aforementioned": None, "henceforth": None, "therein": None,
+    "whilst": None, "amongst": None, "numerous": "many", "myriad": None, "plethora": None,
+    "in order to": "to", "a variety of": "many", "in the event that": None, "due to the fact that": "because"}
 PHRASAL = ["spin up","spin down","reach out","dive into","dives into","diving into","kick off","kicks off",
     "roll out","rolls out","tear down","ramp up","circle back","drill down","spun up","reaching out"]
 MODAL_HEDGE = ["it is important to note","it should be noted","it is worth noting","please note that",
@@ -66,6 +73,7 @@ MAX_INSTRUCTION_WORDS = 20    # longest sentence the word-count rule allows
 MAX_PARAGRAPH_SENTENCES = 6   # longest paragraph the paragraph rule allows
 CELL_PREVIEW_CHARS = 160      # table cell text kept in a finding
 SENTENCE_PREVIEW_CHARS = 300  # sentence text kept in the --show output
+TERM_PREVIEW_CHARS = 60       # sentence text kept in a finding
 SAMPLE_LIMIT = 6              # sample words listed per rule
 CELL_SUMMARY_LIMIT = 5        # cell findings listed when --show is off
 EXIT_USAGE = 2                # exit code for a bad argument or a file that the script cannot read
@@ -106,12 +114,19 @@ def load_table(path):
     return safe, avoid
 
 
-def term_pattern(term):
-    """Return a pattern that matches a whole term and its regular plural."""
-    body = re.escape(term) + "(?:s|es)?"
-    if re.search(r"[^aeiou\W]y$", term):
-        body = f"(?:{body}|{re.escape(term[:-1])}ies)"
+def term_pattern(term, plural=True):
+    """Return a pattern that matches a whole term, with any whitespace between its words."""
+    body = r"\s+".join(map(re.escape, term.split()))
+    if plural:
+        ending = "(?:s|es)?" if re.search(r"(?:[sxzo]|[cs]h)$", term) else "s?"
+        ies = f"|{body[:-1]}ies" if re.search(r"[^aeiou\W]y$", term) else ""
+        body = f"(?:{body}{ending}{ies})"
     return rf"(?<![a-z]){body}(?![a-z])"
+
+
+def any_of(patterns):
+    """Compile one pattern with one group for each alternative. No alternative: it never matches."""
+    return re.compile("|".join(f"({p})" for p in patterns) or r"(?!)", re.I)
 
 
 def same_term(a, b):
@@ -135,23 +150,28 @@ def load_domain(names, glossaries=()):
     return safe, avoid
 
 
-def avoid_finder(avoid, safe):
-    """Return a function that lists the avoid words in a text.
+def term_finder(safe, avoid):
+    """Return a function that finds the listed and the avoid words in a text.
 
-    The longest term matches first, so an approved phrase hides an avoid word
-    inside it, and no passage counts two times.
+    The longest term matches first, so an approved phrase hides a listed word
+    inside it. The rows of a dictionary or glossary win over the built-in lists.
     """
-    if not avoid:
-        return lambda text: []
-    words = [re.compile(term_pattern(w)) for w in avoid]
-    phrases = [t for t in safe if any(w.search(t) for w in words)]
-    terms = sorted([*avoid, *phrases], key=len, reverse=True)
-    pattern = re.compile("|".join(f"({term_pattern(t)})" for t in terms))
+    project = any_of(map(term_pattern, [*safe, *avoid]))
+    terms = {w: (rule, term_pattern(w, plural=False)) for rule, words in WORD_LISTS.items()
+             for w in words if not project.fullmatch(w)}
+    terms.update((w, ("domain_avoid", term_pattern(w))) for w in avoid)
+    flagged = any_of(pattern for _, pattern in terms.values())
+    for w in safe:
+        if w not in terms and flagged.search(w):
+            terms[w] = (None, term_pattern(w))
+    order = sorted(terms, key=len, reverse=True)
+    pattern = any_of(terms[w][1] for w in order)
 
     def find(text):
-        hits = (terms[m.lastindex - 1] for m in pattern.finditer(text.lower()))
-        return [t for t in hits if t in avoid]
+        hits = ((m, order[m.lastindex - 1]) for m in pattern.finditer(text))
+        return [(m.start(), m.end(), terms[w][0], w) for m, w in hits if terms[w][0]]
     return find
+
 
 # True contractions only. A possessive such as "the operator's screen" is
 # correct English and is not a contraction.
@@ -182,114 +202,122 @@ BARE_THIS = (r"\b(?:this|these)\s*[.,;:)]|\b(?:this|these)\s+(?:is|are|was|were|
 
 LATIN = r"(?<![A-Za-z])(?:e\.g\.|i\.e\.|etc\.|viz\.|cf\.|vs\.)"
 
-NOMINALIZATION = (r"\b(?:perform(?:s|ed)?|conduct(?:s|ed)?|provide(?:s|d)?|carry out|"
-                  r"carries out|make use of|makes use of)\b|\b\w{4,}(?:tion|ment|ance|ence)\s+of\b")
+NOMINALIZATION = (r"\b(?:perform(?:s|ed)?|conduct(?:s|ed)?|provide(?:s|d)?|"
+                  r"carry\s+out|carries\s+out|makes?\s+use\s+of)\b|\b\w{4,}(?:tion|ment|ance|ence)\s+of\b")
 
 
-def strip_frontmatter(t):
-    """Remove the leading YAML frontmatter block, if present.
+# The rule names are the keys of "violations". The same rules apply to prose and to table cells.
+WORD_LISTS = {"phrasal_verb": PHRASAL, "banned_word": BANNED, "british_spelling": BRITISH,
+              "marketing_adjective": MARKETING, "modal_hedge": MODAL_HEDGE}
+WORD_PATTERNS = {rule: re.compile(pattern, re.I) for rule, pattern in (
+    ("contraction", CONTRACTION),
+    ("passive_voice", rf"\b{BE}\s+(?:\w+ed|{PP_IRREG})\b"),
+    ("ing_main_verb", rf"\b{BE}\s+\w+ing\b"),
+    ("nominalization", NOMINALIZATION),
+    ("present_perfect", PERFECT),
+    ("latin_abbreviation", LATIN),
+    ("this_without_noun", BARE_THIS))}
 
-    Frontmatter is metadata, not prose, so it must not be scored.
+# The rule names in "table_cell_findings". Scripts of users can read them, so they stay.
+CELL_RULE_NAMES = {"banned_word": "banned word", "marketing_adjective": "marketing adjective",
+                   "modal_hedge": "hedge opener", "phrasal_verb": "phrasal verb",
+                   "domain_avoid": "domain avoid word", "passive_voice": "passive voice",
+                   "ing_main_verb": "-ing main verb", "nominalization": "nominalization",
+                   "present_perfect": "present perfect", "latin_abbreviation": "latin abbreviation",
+                   "contraction": "contraction", "british_spelling": "british spelling",
+                   "this_without_noun": "this without noun"}
+
+GAP = "\0"  # replaces each ignored character. It is not a space, so no phrase matches across it.
+IGNORED = [re.compile(pattern, re.S) for pattern in (
+    r"\A---\r?\n.*?\r?\n(?:---|\.\.\.)(?:\r?\n|\Z)",  # YAML frontmatter is metadata, not prose
+    r"<!--.*?-->",
+    r"```.*?```",
+    r"~~~.*?~~~",
+    r"`[^`\n]*(?:\n(?![ \t]*(?:\||\n|\Z))[^`\n]*)*`")]   # inline code stays in one block
+
+
+def mask(text):
+    """Replace ignored text with GAP. The length and the line breaks stay, so each position stays correct."""
+    for pattern in IGNORED:
+        text = pattern.sub(lambda m: re.sub(r"[^\n]", GAP, m.group()), text)
+    return text
+
+
+def plain(text):
+    """Show each ignored character as a space."""
+    return text.replace(GAP, " ")
+
+
+def lines(text):
+    """Yield the position and the text of each line."""
+    pos = 0
+    for line in text.split("\n"):
+        yield pos, line
+        pos += len(line) + 1
+
+
+def is_table_row(line):
+    return line.lstrip(" \t").startswith("|")
+
+
+def prose_blocks(text):
+    """Return the start and the end of each heading, list item, and paragraph.
+
+    A wrapped line belongs to the block before it. A blank line, a table row,
+    or a line of ignored text ends a block.
     """
-    if t.startswith("---\n") or t.startswith("---\r\n"):
-        m = re.match(r"^---\r?\n.*?\r?\n(?:---|\.\.\.)\r?\n", t, flags=re.S)
-        if m:
-            return t[m.end():]
-    return t
-
-
-def strip_tables(t):
-    """Remove Markdown table rows and separator rows.
-
-    A table row is a line whose first non-space character is `|`. Cell text is
-    still prose and still follows the word rules, but the sentence-length and
-    paragraph rules do not apply to it, so the script skips these lines.
-    """
-    return re.sub(r"^[ \t]*\|.*$", "", t, flags=re.M)
-
-
-def strip_code(t):
-    """Remove fenced blocks (including ```mermaid), inline code, HTML comments."""
-    t = re.sub(r"<!--.*?-->", " ", t, flags=re.S)
-    t = re.sub(r"```.*?```", " ", t, flags=re.S)
-    t = re.sub(r"~~~.*?~~~", " ", t, flags=re.S)
-    t = re.sub(r"`[^`]*`", " ", t)
-    return t
-
-
-def clean(t):
-    """Full preprocessing chain applied before any check."""
-    return strip_code(strip_tables(strip_frontmatter(t)))
-
-
-def table_cells(t):
-    """Return the prose cells of every Markdown table.
-
-    Cell text is prose and follows the WORD rules. It does not follow the
-    sentence-length or paragraph rules, because a cell is a fragment, not a
-    sentence. Separator rows, empty cells, and cells with no real word
-    (numbers, FR ids, status emoji) are dropped.
-    """
-    out = []
-    for line in t.split("\n"):
-        s = line.strip()
-        if not s.startswith("|"):
+    out, is_open = [], False
+    for pos, line in lines(text):
+        line = plain(line)
+        if not line.strip() or is_table_row(line):
+            is_open = False
             continue
-        for c in [c.strip() for c in s.strip("|").split("|")]:
-            if not c or re.fullmatch(r":?-{2,}:?", c):
-                continue
-            if not re.search(r"[A-Za-z]{3,}", c):
-                continue
-            out.append(c)
+        if is_open and not LIST_LINE.match(line):
+            out[-1][1] = pos + len(line)
+        else:
+            out.append([pos, pos + len(line)])
+            is_open = not line.strip().startswith("#")
     return out
 
 
-def cell_findings(cells, safe, avoid, find_avoid):
-    """Apply the word rules to table cells. One entry per rule break."""
-    found = []
-    for c in cells:
-        for label, phrases in (("banned word", BANNED),
-                               ("marketing adjective", MARKETING),
-                               ("hedge opener", MODAL_HEDGE),
-                               ("phrasal verb", PHRASAL)):
-            for hit in count_ci(c, phrases, safe)[1]:
-                found.append({"rule": label, "term": hit, "cell": c[:CELL_PREVIEW_CHARS]})
-        for hit in find_avoid(c):
-            found.append({"rule": "domain avoid word", "term": hit,
-                          "use_instead": avoid[hit], "cell": c[:CELL_PREVIEW_CHARS]})
-        for label, pattern in (("passive voice", rf"\b{BE}\s+(?:\w+ed|{PP_IRREG})\b"),
-                               ("-ing main verb", rf"\b{BE}\s+\w+ing\b"),
-                               ("nominalization", NOMINALIZATION),
-                               ("present perfect", PERFECT),
-                               ("latin abbreviation", LATIN),
-                               ("contraction", CONTRACTION)):
-            m = re.search(pattern, c, re.I)
-            if m:
-                found.append({"rule": label, "term": m.group(0), "cell": c[:CELL_PREVIEW_CHARS]})
-    return found
+def table_cells(text):
+    """Return the start and the end of each table cell that has prose.
+
+    Cell text follows the WORD rules. It does not follow the sentence-length or
+    paragraph rules, because a cell is a fragment, not a sentence. Separator
+    rows, empty cells, and cells with no real word (numbers, FR ids, status
+    emoji) are dropped.
+    """
+    return [(pos + m.start(), pos + m.end()) for pos, line in lines(text) if is_table_row(line)
+            for m in re.finditer(r"[^|]+", line) if re.search(r"[A-Za-z]{3,}", m.group())]
 
 
-def sentences(text):
-    """Split text into sentences. A wrapped line joins the line before it."""
-    segs = []
-    for line in text.split("\n"):
-        s = line.strip()
-        if not s:
-            segs.append(None)
-        elif LIST_LINE.match(line) or not segs or segs[-1] is None or segs[-1].startswith("#"):
-            segs.append(s)
-        else:
-            segs[-1] += " " + s
+def word_findings(text, find_terms):
+    """Apply the word rules to one block. Return (start, end, rule, term) for each rule break.
+
+    No passage counts two times. If one match is inside another, the glossary
+    match stays, because it has the project replacement. If there is no glossary
+    match, the longest match stays.
+    """
+    found = find_terms(text) + [(m.start(), m.end(), rule, m.group())
+                                for rule, pattern in WORD_PATTERNS.items() for m in pattern.finditer(text)]
+    found.sort(key=lambda f: (f[2] != "domain_avoid", f[0] - f[1], f[0]))
+    kept = []
+    for f in found:
+        if not any(k[0] <= f[0] and f[1] <= k[1] or f[0] <= k[0] and k[1] <= f[1] for k in kept):
+            kept.append(f)
+    return kept
+
+
+def sentences(block):
+    """Split one block into sentences. Return the position and the text of each sentence."""
+    start = re.match(r"\s*(?:#{1,6}\s*)?(?:(?:[-*+]|\d+[.)])\s+)?(?:>\s?)?", block).end()
     out = []
-    for s in filter(None, segs):
-        s = re.sub(r"^\s*#{1,6}\s*", "", s)
-        s = re.sub(r"^\s*(?:[-*+]|\d+[.)])\s+", "", s)
-        s = re.sub(r"^\s*>\s?", "", s)
-        if not s: continue
-        parts = re.split(r"(?<=[.!?:])\s+(?=[A-Z0-9\"'\-])", s)
-        for p in parts:
-            p = p.strip()
-            if p: out.append(p)
+    for m in re.finditer(r"(?<=[.!?:])\s+(?=[A-Z0-9\"'\-])|\Z", block):
+        sentence = block[start:m.start()]
+        if sentence.strip():
+            out.append((start + len(sentence) - len(sentence.lstrip()), " ".join(sentence.split())))
+        start = max(start, m.end())
     return out
 
 
@@ -302,91 +330,101 @@ def slen(s):
     return wc(re.sub(r"\([^()]*\)", " x ", s))
 
 
-def count_ci(text, phrases, safe=()):
-    n = 0; hits = []
-    low = text.lower()
-    for word in sorted(safe, key=len, reverse=True):
-        low = re.sub(term_pattern(word), " ", low)
-    for ph in phrases:
-        for m in re.finditer(r"(?<![a-z])" + re.escape(ph) + r"(?![a-z])", low):
-            n += 1; hits.append(ph)
-    return n, hits
+def long_paragraphs(text):
+    """Return the position of each paragraph with more than MAX_PARAGRAPH_SENTENCES sentences.
 
-
-def prose_lines(paragraph):
-    """Return the lines of a paragraph that are prose, not list items.
-
-    A line that continues a list item (indented under it) is not prose.
+    A list item is not prose, and a line that continues it (indented under it)
+    is not prose.
     """
-    prose, in_list = [], False
-    for ln in paragraph.split("\n"):
-        if not ln.strip():
-            continue
-        if LIST_LINE.match(ln):
+    out, prose, in_list = [], [], False
+    for pos, line in (*lines(plain(text)), (len(text), "")):
+        if not line.strip() or is_table_row(line):
+            if len(sentences("\n".join(ln for _, ln in prose))) > MAX_PARAGRAPH_SENTENCES:
+                out.append(prose[0][0])
+            prose, in_list = [], False
+        elif LIST_LINE.match(line):
             in_list = True
-        elif not (in_list and ln[:1] in " \t"):
+        elif not (in_list and line[:1] in " \t"):
             in_list = False
-            prose.append(ln)
-    return prose
+            prose.append((pos + len(line) - len(line.lstrip()), line))
+    return out
 
 
-def count_long_paragraphs(body):
-    """Count the paragraphs with more than MAX_PARAGRAPH_SENTENCES sentences."""
-    n = 0
-    for p in re.split(r"\n\s*\n", body):
-        prose = prose_lines(p)
-        if prose and len(sentences("\n".join(prose))) > MAX_PARAGRAPH_SENTENCES:
-            n += 1
-    return n
+def suggestion(rule, key, term, avoid):
+    """Return the replacement for a word, or None."""
+    if rule == "domain_avoid":
+        return avoid[key]
+    use = BANNED.get(key) if rule == "banned_word" else None
+    return use[0].upper() + use[1:] if use and term[0].isupper() else use
 
 
 def lint(text, show=0, check_tables=True, domain=((), {})):
     safe, avoid = domain
-    find_avoid = avoid_finder(avoid, safe)
-    body = clean(text)
-    cells = table_cells(strip_code(strip_frontmatter(text))) if check_tables else []
-    sents = sentences(body)
-    words = (sum(wc(s) for s in sents) + sum(wc(c) for c in cells)) or 1
-    v = {}
-    longs = sorted(((slen(s), s) for s in sents if slen(s) > MAX_INSTRUCTION_WORDS), reverse=True)
-    v["long_sentence(>20w)"] = len(longs)
-    v["semicolon"] = body.count(";")
-    v["contraction"] = len(re.findall(CONTRACTION, body, re.I))
-    v["passive_voice"] = len(re.findall(rf"\b{BE}\s+(?:\w+ed|{PP_IRREG})\b", body, re.I))
-    v["ing_main_verb"] = len(re.findall(rf"\b{BE}\s+\w+ing\b", body, re.I))
-    v["nominalization"] = len(re.findall(NOMINALIZATION, body, re.I))
-    v["present_perfect"] = len(re.findall(PERFECT, body, re.I))
-    v["latin_abbreviation"] = len(re.findall(LATIN, body, re.I))
-    v["phrasal_verb"], ph = count_ci(body, PHRASAL, safe)
-    v["banned_word"], bh = count_ci(body, BANNED, safe)
-    v["british_spelling"], _ = count_ci(body, BRITISH, safe)
-    v["this_without_noun"] = len(re.findall(BARE_THIS, body, re.I))
-    v["marketing_adjective"], mh = count_ci(body, MARKETING, safe)
-    v["modal_hedge"], _ = count_ci(body, MODAL_HEDGE, safe)
-    dh = find_avoid(body)
-    v["domain_avoid"] = len(dh)
-    v["long_paragraph(>6s)"] = count_long_paragraphs(body)
-    cf = cell_findings(cells, safe, avoid, find_avoid)
+    find_terms = term_finder(safe, avoid)
+    body = mask(text)
+    blocks = prose_blocks(body)
+    cells = table_cells(body) if check_tables else []
+
+    def squash(start, end):
+        return " ".join(plain(body[start:end]).split())
+
+    # One finding: position, rule, term, key in the word lists, and the cell or None.
+    found, sents = [], []
+    for start, end in blocks:
+        block = body[start:end]
+        found += [(start + a, rule, squash(start + a, start + b), key, None)
+                  for a, b, rule, key in word_findings(block, find_terms)]
+        found += [(start + m.start(), "semicolon", ";", None, None) for m in re.finditer(";", block)]
+        sents += [(start + a, sentence) for a, sentence in sentences(plain(block))]
+    cf = [(start + a, rule, squash(start + a, start + b), key, squash(start, end)) for start, end in cells
+          for a, b, rule, key in word_findings(body[start:end], find_terms)]
+    cf.sort(key=lambda f: f[0])
+    longs = sorted(((slen(s), s, pos) for pos, s in sents if slen(s) > MAX_INSTRUCTION_WORDS), reverse=True)
+    found += [(pos, "long_sentence(>20w)", s[:TERM_PREVIEW_CHARS], None, None) for _, s, pos in longs]
+    found += [(pos, "long_paragraph(>6s)", plain(body[pos:]).split("\n")[0][:TERM_PREVIEW_CHARS], None, None)
+              for pos in long_paragraphs(body)]
+
+    words = (sum(wc(s) for _, s in sents) + sum(wc(body[a:b]) for a, b in cells)) or 1
+    v = {rule: sum(f[1] == rule for f in found) for rule in (
+        "long_sentence(>20w)", "semicolon", "contraction", "passive_voice", "ing_main_verb", "nominalization",
+        "present_perfect", "latin_abbreviation", "phrasal_verb", "banned_word", "british_spelling",
+        "this_without_noun", "marketing_adjective", "modal_hedge", "domain_avoid", "long_paragraph(>6s)")}
     v["table_cell_word_rule"] = len(cf)
-    em = body.count("—") + body.count("–")
     total = sum(v.values())
+
+    def keys(rule):
+        return list(dict.fromkeys(f[3] for f in sorted(found, key=lambda f: f[0]) if f[1] == rule))
+
     out = {
         "words": words, "sentences": len(sents), "table_cells": len(cells),
         "violations": v, "total": total,
         "total_per100w": round(total*100.0/words, SCORE_DECIMALS),
-        "em_dash(not_counted)": em,
-        "longest_sentence_words": (longs[0][0] if longs else max((slen(s) for s in sents), default=0)),
-        "sample_marketing": list(dict.fromkeys(mh))[:SAMPLE_LIMIT],
-        "sample_banned": list(dict.fromkeys(bh))[:SAMPLE_LIMIT],
-        "sample_phrasal": list(dict.fromkeys(ph))[:SAMPLE_LIMIT],
+        "em_dash(not_counted)": sum(len(re.findall("[—–]", body[a:b])) for a, b in blocks),
+        "longest_sentence_words": max((slen(s) for _, s in sents), default=0),
+        "sample_marketing": keys("marketing_adjective")[:SAMPLE_LIMIT],
+        "sample_banned": keys("banned_word")[:SAMPLE_LIMIT],
+        "sample_phrasal": keys("phrasal_verb")[:SAMPLE_LIMIT],
     }
     if avoid:
-        out["domain_replacements"] = {w: avoid[w] for w in dict.fromkeys(dh)}
+        out["domain_replacements"] = {w: avoid[w] for w in keys("domain_avoid")}
     if show:
-        out["worst_sentences"] = [{"words": n, "text": s[:SENTENCE_PREVIEW_CHARS]} for n, s in longs[:show]]
-        out["table_cell_findings"] = cf[:show]
-    elif cf:
-        out["table_cell_findings"] = cf[:CELL_SUMMARY_LIMIT]
+        out["worst_sentences"] = [{"words": n, "text": s[:SENTENCE_PREVIEW_CHARS]} for n, s, _ in longs[:show]]
+    if show or cf:
+        out["table_cell_findings"] = [
+            {"rule": CELL_RULE_NAMES[rule], "term": key,
+             **({"use_instead": avoid[key]} if rule == "domain_avoid" else {}), "cell": cell[:CELL_PREVIEW_CHARS]}
+            for _, rule, _, key, cell in cf[:show or CELL_SUMMARY_LIMIT]]
+    if show:
+        out["findings_total"] = total
+        out["findings"] = []
+        for pos, rule, term, key, _ in sorted(found + cf, key=lambda f: (f[0], f[1]))[:show]:
+            # The line and the column start at 1.
+            finding = {"rule": rule, "term": term, "line": text.count("\n", 0, pos) + 1,
+                       "column": pos - text.rfind("\n", 0, pos)}
+            use = suggestion(rule, key, term, avoid)
+            if use:
+                finding["suggestion"] = use
+            out["findings"].append(finding)
     return out
 
 
