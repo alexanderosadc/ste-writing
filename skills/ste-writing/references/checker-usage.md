@@ -29,6 +29,14 @@ python3 "<skill folder>/scripts/ste_lint.py" --max-per100w 2.0 path/to/doc.md
 echo "The file is deleted by the agent." | python3 "<skill folder>/scripts/ste_lint.py"
 ```
 
+The checker uses these exit codes:
+
+| Exit code | Meaning |
+|---|---|
+| 0 | The checker read all the files, and no file is above the `--max-per100w` limit |
+| 1 | One or more files are above the `--max-per100w` limit. The message names each file |
+| 2 | An argument is wrong, or the checker cannot read a file. The message names each bad path. The checker gives no scores |
+
 A glossary file uses the table format of the files in `references/`: one row per
 word with the columns Word, Type, Meaning, and Use instead. Mark a word to avoid
 with the type `avoid`. Mark an approved word with the type `TN` (noun) or `TV`

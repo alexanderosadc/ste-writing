@@ -36,6 +36,10 @@ Usage:
     python3 ste_lint.py --domain software FILE # load references/dictionary-software.md
     python3 ste_lint.py --glossary terms.md FILE  # flag the words that terms.md marks "avoid"
     cat FILE | python3 ste_lint.py             # JSON detail from stdin
+
+Exit codes: 0 for success, 1 when a file is above --max-per100w, and 2 for a bad
+argument or a file that the script cannot read. With exit code 2, there are no
+scores.
 """
 import re, sys, json, glob, os
 
@@ -64,11 +68,22 @@ CELL_PREVIEW_CHARS = 160      # table cell text kept in a finding
 SENTENCE_PREVIEW_CHARS = 300  # sentence text kept in the --show output
 SAMPLE_LIMIT = 6              # sample words listed per rule
 CELL_SUMMARY_LIMIT = 5        # cell findings listed when --show is off
-EXIT_USAGE = 2                # exit code for a bad argument or a missing file
+EXIT_USAGE = 2                # exit code for a bad argument or a file that the script cannot read
 MIN_TABLE_COLUMNS = 4         # a dictionary row needs Word, Type, Meaning, Use instead
 JSON_INDENT = 2               # spaces in the JSON output
 SCORE_DECIMALS = 2            # decimals in the per-100-word score
 NAME_COLUMN_WIDTH = 44        # width of the file name column in the summary line
+
+
+def read_text(path):
+    """Read a UTF-8 file. Raise ValueError with the path and the reason if that fails."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return fh.read()
+    except UnicodeDecodeError:
+        raise ValueError(f"{path}: not valid UTF-8") from None
+    except OSError as e:
+        raise ValueError(f"{path}: {e.strerror}") from None
 
 
 def load_table(path):
@@ -78,17 +93,16 @@ def load_table(path):
     technical term. Avoid rows become words to flag, with their replacement.
     """
     safe, avoid = [], {}
-    with open(path, encoding="utf-8") as fh:
-        for line in fh:
-            if not line.lstrip().startswith("|"):
-                continue
-            cells = [c.strip() for c in line.strip().strip("|").split("|")]
-            if len(cells) < MIN_TABLE_COLUMNS:
-                continue
-            if cells[1] in ("TN", "TV"):
-                safe.append(cells[0].lower())
-            elif cells[1] == "avoid":
-                avoid[cells[0].lower()] = cells[3]
+    for line in read_text(path).split("\n"):
+        if not line.lstrip().startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < MIN_TABLE_COLUMNS:
+            continue
+        if cells[1] in ("TN", "TV"):
+            safe.append(cells[0].lower())
+        elif cells[1] == "avoid":
+            avoid[cells[0].lower()] = cells[3]
     return safe, avoid
 
 
@@ -414,6 +428,25 @@ def parse_args(argv):
     return opts
 
 
+def read_files(args):
+    """Read each file one time. Return the texts by path, and a message for each bad path."""
+    texts, problems = {}, []
+    for arg in args:
+        paths = [arg]
+        if not os.path.exists(arg) and any(c in arg for c in "*?["):
+            paths = [p for p in sorted(glob.glob(arg, recursive=True)) if not os.path.isdir(p)]
+            if not paths:
+                problems.append(f"{arg}: no files matched")
+        for path in paths:
+            if path in texts:
+                continue
+            try:
+                texts[path] = read_text(path)
+            except ValueError as e:
+                problems.append(str(e))
+    return texts, list(dict.fromkeys(problems))
+
+
 def main():
     try:
         opts = parse_args(sys.argv[1:])
@@ -426,55 +459,42 @@ def main():
 
     try:
         domain = load_domain(opts["names"], opts["glossaries"])
-    except OSError as e:
+    except ValueError as e:
         print(f"cannot load dictionary: {e}", file=sys.stderr); return EXIT_USAGE
 
-    if not files:
-        r = lint(sys.stdin.read(), show, tables, domain)
-        print(json.dumps(r, indent=JSON_INDENT))
-        if limit is not None and r["total_per100w"] > limit:
-            print(f"FAIL stdin: {r['total_per100w']} per100w > {limit}", file=sys.stderr)
-            return 1
-        return 0
+    if files:
+        texts, problems = read_files(files)
+    else:
+        sys.stdin.reconfigure(encoding="utf-8", errors="strict")
+        try:
+            texts, problems = {"stdin": sys.stdin.read()}, []
+        except UnicodeDecodeError:
+            texts, problems = {}, ["stdin: not valid UTF-8"]
+    if problems:
+        for problem in problems:
+            print(f"ste_lint: {problem}", file=sys.stderr)
+        return EXIT_USAGE
 
-    exp = []
-    for f in files:
-        exp += sorted(glob.glob(f, recursive=True)) if any(c in f for c in "*?[") else [f]
-    exp = [f for f in exp if os.path.isfile(f)]
-    if not exp:
-        print("no files matched", file=sys.stderr); return EXIT_USAGE
-
-    if len(exp) == 1 and (show or limit is not None):
-        with open(exp[0], encoding="utf-8") as fh:
-            r = lint(fh.read(), show, tables, domain)
-        print(json.dumps(r, indent=JSON_INDENT))
-        if limit is not None and r["total_per100w"] > limit:
-            print(f"FAIL {exp[0]}: {r['total_per100w']} per100w > {limit}", file=sys.stderr)
-            return 1
-        return 0
-
-    rows = []
-    for f in exp:
-        with open(f, encoding="utf-8") as fh:
-            rows.append((f, lint(fh.read(), 0, tables, domain)))
-    if show:
+    results = {f: lint(text, show, tables, domain) for f, text in texts.items()}
+    if not files or (len(results) == 1 and (show or limit is not None)):
+        print(json.dumps(*results.values(), indent=JSON_INDENT))
+    elif show:
         # --show on several files: one JSON object, keyed by file path.
-        print(json.dumps({f: lint(open(f, encoding="utf-8").read(), show, tables, domain)
-                          for f, _ in rows}, indent=JSON_INDENT))
-        return 0
-    if rank:
-        rows.sort(key=lambda x: -x[1]["total_per100w"])
-    worst = 0.0
-    for f, r in rows:
-        worst = max(worst, r["total_per100w"])
-        print(f"{os.path.basename(f)[:NAME_COLUMN_WIDTH]:{NAME_COLUMN_WIDTH}} words={r['words']:6d} total={r['total']:5d} "
-              f"per100w={r['total_per100w']:6.2f} longest={r['longest_sentence_words']:3d} "
-              f"cells={r['violations']['table_cell_word_rule']:3d} "
-              f"em_dash={r['em_dash(not_counted)']:3d}")
-    if limit is not None and worst > limit:
-        print(f"FAIL: worst file is {worst} per100w > {limit}", file=sys.stderr)
-        return 1
-    return 0
+        print(json.dumps(results, indent=JSON_INDENT))
+    else:
+        rows = list(results.items())
+        if rank:
+            rows.sort(key=lambda x: -x[1]["total_per100w"])
+        for f, r in rows:
+            print(f"{os.path.basename(f)[:NAME_COLUMN_WIDTH]:{NAME_COLUMN_WIDTH}} words={r['words']:6d} total={r['total']:5d} "
+                  f"per100w={r['total_per100w']:6.2f} longest={r['longest_sentence_words']:3d} "
+                  f"cells={r['violations']['table_cell_word_rule']:3d} "
+                  f"em_dash={r['em_dash(not_counted)']:3d}")
+
+    above = {f: r["total_per100w"] for f, r in results.items() if limit is not None and r["total_per100w"] > limit}
+    for f, score in above.items():
+        print(f"FAIL {f}: {score} per100w > {limit}", file=sys.stderr)
+    return 1 if above else 0
 
 
 if __name__ == "__main__":

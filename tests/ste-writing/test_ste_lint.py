@@ -226,6 +226,50 @@ class SteLintTest(unittest.TestCase):
             self.assertEqual(p.returncode, 0)
             self.assertEqual(set(json.loads(p.stdout)), {str(a), str(b)})
 
+    def test_limit_gives_the_same_decision_in_both_formats(self):
+        with tempfile.TemporaryDirectory() as d:
+            good, bad = Path(d) / "good.md", Path(d) / "bad.md"
+            good.write_text("The operator starts the service.\n", encoding="utf-8")
+            bad.write_text("Utilize the cache now please.\n", encoding="utf-8")  # 1 hit in 5 words: 20.0
+            for files in ([good], [bad], [good, bad], [bad, good]):
+                for limit, above in (("19.99", True), ("20.0", False), ("20.01", False)):
+                    code = 1 if above and bad in files else 0
+                    for show in ([], ["--show", "3"]):
+                        p = run(*show, "--max-per100w", limit, *map(str, files))
+                        self.assertEqual(p.returncode, code, (files, limit, show))
+                        self.assertEqual(str(bad) in p.stderr, bool(code), (files, limit, show))
+                        self.assertNotIn(str(good), p.stderr)
+
+    def test_bad_input_files_exit_2_and_give_no_scores(self):
+        with tempfile.TemporaryDirectory() as d:
+            good, latin, folder = Path(d) / "good.md", Path(d) / "latin.md", Path(d) / "folder"
+            good.write_text("The operator starts the service.\n", encoding="utf-8")
+            latin.write_bytes("caf\u00e9".encode("latin-1"))
+            folder.mkdir()
+            bad = [str(latin), str(folder), str(Path(d) / "missing.md"), str(Path(d) / "*.txt")]
+            for show in ([], ["--show", "3"]):
+                for paths in (*([b] for b in bad), bad):
+                    p = run(*show, str(good), *paths)
+                    self.assertEqual((p.returncode, p.stdout), (2, ""), paths)
+                    self.assertNotIn("Traceback", p.stderr)
+                    for path in paths:
+                        self.assertIn(path, p.stderr)
+            p = run("--glossary", str(latin), str(good))
+            self.assertEqual(p.returncode, 2)
+            self.assertIn(str(latin), p.stderr)
+        p = subprocess.run([sys.executable, "-X", "utf8", str(SCRIPT)], input=b"caf\xe9", capture_output=True)
+        self.assertEqual((p.returncode, p.stdout), (2, b""))
+
+    def test_wildcard_skips_folders_and_reads_each_file_once(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "folder").mkdir()
+            for name in ("a.md", "b[1].md"):
+                (Path(d) / name).write_text("The operator starts the service.\n", encoding="utf-8")
+            p = run(str(Path(d) / "*"), str(Path(d) / "a.md"))
+            self.assertEqual((p.returncode, len(p.stdout.splitlines())), (0, 2), p.stderr)
+            # A name with a bracket is a file, not only a wildcard.
+            self.assertEqual(run(str(Path(d) / "b[1].md")).returncode, 0)
+
     def test_present_perfect_fires_with_no_hedge_exception(self):
         self.assertEqual(v("The job has completed.")["present_perfect"], 1)
         self.assertEqual(v("We had sent the report.")["present_perfect"], 1)
