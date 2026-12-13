@@ -31,4 +31,10 @@ echo "The file is deleted by the agent." | python3 "<skill folder>/scripts/ste_l
 
 A glossary file uses the table format of the files in `references/`: one row per
 word with the columns Word, Type, Meaning, and Use instead. Mark a word to avoid
-with the type `avoid`.
+with the type `avoid`. Mark an approved word with the type `TN` (noun) or `TV`
+(verb). Write each word in the singular, because the checker also finds its
+regular plural.
+
+You can repeat `--glossary`. The checker reads the `--domain` dictionaries first,
+then each glossary in the order of the command line. If two files disagree about
+a word, the last file wins.
